@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Coletor Espacial 2D</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
   <style>
     html, body {
       overscroll-behavior: none;
@@ -14,7 +15,7 @@
 
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
+      50% { transform: translateY(-4px); }
     }
 
     @keyframes pulseGlow {
@@ -34,6 +35,18 @@
       transform: scale(0.96) translateY(2px);
       filter: brightness(1.18);
     }
+
+    /* Subtle dark scrollbar for start overlay / ranking modal on short screens */
+    .space-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .space-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .space-scroll::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.45);
+      border-radius: 9999px;
+    }
   </style>
 </head>
 <body class="h-dvh w-screen overflow-hidden bg-[#050816] text-white flex flex-col items-center justify-center select-none font-sans">
@@ -42,40 +55,46 @@
   <div class="w-full max-w-[540px] h-full flex flex-col relative bg-[#070b1e] sm:border-x sm:border-indigo-500/25 shadow-[0_0_60px_rgba(30,58,138,0.45)] overflow-hidden">
 
     <!-- Top HUD (Visible during gameplay) -->
-    <header id="hud" class="hidden z-20 px-3 py-2.5 bg-slate-950/80 backdrop-blur-md border-b border-indigo-500/25 flex items-center justify-between gap-2 shrink-0">
-      <div class="flex items-center gap-2 sm:gap-3">
+    <header id="hud" class="hidden z-20 px-2.5 sm:px-3 py-2 bg-slate-950/85 backdrop-blur-md border-b border-indigo-500/25 flex items-center justify-between gap-1.5 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <!-- Active Pilot Badge -->
+        <div class="bg-slate-900/90 border border-indigo-400/30 rounded-xl px-2 py-1 flex items-center gap-1.5 max-w-[116px] sm:max-w-[140px]">
+          <span id="hudPlayerAvatar" class="w-6 h-6 shrink-0 flex items-center justify-center"></span>
+          <span id="hudPlayerName" class="text-xs font-extrabold text-cyan-100 truncate">Piloto</span>
+        </div>
+
         <!-- Pontos -->
-        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl px-2.5 py-1 flex flex-col items-start min-w-[68px]">
-          <span class="text-[10px] uppercase tracking-wider text-cyan-300/80 font-bold leading-none">Pontos</span>
-          <span id="hudScore" class="text-base sm:text-lg font-extrabold text-white tabular-nums leading-tight">0</span>
+        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl px-2 py-1 flex flex-col items-start min-w-[54px]">
+          <span class="text-[9px] uppercase tracking-wider text-cyan-300/80 font-bold leading-none">Pontos</span>
+          <span id="hudScore" class="text-sm sm:text-base font-extrabold text-white tabular-nums leading-tight">0</span>
         </div>
 
         <!-- Fase -->
-        <div class="bg-slate-900/90 border border-violet-500/30 rounded-xl px-2.5 py-1 flex flex-col items-start">
-          <span class="text-[10px] uppercase tracking-wider text-violet-300/80 font-bold leading-none">Fase</span>
-          <span id="hudLevel" class="text-base sm:text-lg font-extrabold text-violet-200 tabular-nums leading-tight">Fase 1</span>
+        <div class="bg-slate-900/90 border border-violet-500/30 rounded-xl px-2 py-1 flex flex-col items-start">
+          <span class="text-[9px] uppercase tracking-wider text-violet-300/80 font-bold leading-none">Fase</span>
+          <span id="hudLevel" class="text-sm sm:text-base font-extrabold text-violet-200 tabular-nums leading-tight whitespace-nowrap">Fase 1</span>
         </div>
 
         <!-- Recorde -->
-        <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl px-2.5 py-1 flex flex-col items-start min-w-[68px]">
-          <span class="text-[10px] uppercase tracking-wider text-amber-300/80 font-bold leading-none">Recorde</span>
-          <span id="hudHighScore" class="text-base sm:text-lg font-extrabold text-amber-300 tabular-nums leading-tight">0</span>
+        <div class="hidden xs:flex sm:flex bg-slate-900/90 border border-amber-500/30 rounded-xl px-2 py-1 flex-col items-start min-w-[54px]">
+          <span class="text-[9px] uppercase tracking-wider text-amber-300/80 font-bold leading-none">Recorde</span>
+          <span id="hudHighScore" class="text-sm sm:text-base font-extrabold text-amber-300 tabular-nums leading-tight">0</span>
         </div>
       </div>
 
       <!-- Lives + Sound Toggle -->
-      <div class="flex items-center gap-2">
-        <div id="hudLives" class="flex items-center gap-1 bg-slate-900/90 border border-rose-500/25 rounded-xl px-2 py-1.5" aria-label="Vidas">
-          <!-- 3 Hearts rendered by JS/SVG -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div id="hudLives" class="flex items-center gap-0.5 bg-slate-900/90 border border-rose-500/25 rounded-xl px-1.5 py-1.5" aria-label="Vidas">
+          <!-- 3 Hearts rendered by JS -->
         </div>
 
         <button id="soundToggle" type="button" title="Alternar Som" aria-label="Alternar Som"
-          class="w-9 h-9 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400/50 flex items-center justify-center text-cyan-300 active:scale-95 transition">
-          <svg id="iconSoundOn" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400/50 flex items-center justify-center text-cyan-300 active:scale-95 transition cursor-pointer">
+          <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
           </svg>
-          <svg id="iconSoundOff" class="w-5 h-5 hidden text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
           </svg>
@@ -94,83 +113,120 @@
       </div>
 
       <!-- Start Screen Overlay -->
-      <section id="startScreen" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-5 bg-slate-950/65 backdrop-blur-[3px]">
-        <div class="w-full max-w-sm rounded-3xl bg-slate-900/90 border border-indigo-400/30 p-6 shadow-2xl text-center flex flex-col items-center gap-4">
+      <section id="startScreen" class="space-scroll absolute inset-0 z-30 flex flex-col items-center justify-start sm:justify-center gap-2.5 overflow-y-auto py-3 px-4 bg-slate-950/70 backdrop-blur-[3px]">
+        <div class="w-full max-w-sm rounded-3xl bg-slate-900/92 border border-indigo-400/30 p-4 sm:p-5 shadow-2xl text-center flex flex-col items-center gap-3">
 
-          <!-- Spaceship Emblem -->
-          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-600/30 border border-cyan-400/40 flex items-center justify-center animate-float-slow shadow-[0_0_25px_rgba(34,211,238,0.25)]">
-            <svg class="w-10 h-10" viewBox="0 0 48 48" fill="none">
-              <path d="M24 4L34 28L28 34H20L14 28L24 4Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2" stroke-linejoin="round"/>
-              <path d="M14 28L8 34L16 34L18 30" fill="#6366f1"/>
-              <path d="M34 28L40 34L32 34L30 30" fill="#6366f1"/>
-              <circle cx="24" cy="19" r="4" fill="#cffafe"/>
-              <path d="M21 35L24 44L27 35H21Z" fill="#f97316"/>
-            </svg>
-          </div>
-
-          <div>
-            <h1 class="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-violet-400 bg-clip-text text-transparent drop-shadow">
+          <!-- Title & Top Actions -->
+          <div class="w-full flex flex-col items-center">
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-violet-400 bg-clip-text text-transparent drop-shadow">
               Coletor Espacial 2D
             </h1>
-            <p class="mt-1 text-xs sm:text-sm text-slate-300">
-              Pilote sua nave, colete energia e desvie dos meteoros!
+            <p class="mt-0.5 text-[11px] sm:text-xs text-slate-300">
+              Personalize seu piloto, escolha a nave e decole!
             </p>
           </div>
 
-          <!-- High Score Badge -->
-          <div class="w-full rounded-2xl bg-amber-500/10 border border-amber-400/35 px-4 py-2.5 flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Recorde Máximo</span>
-            <span id="startHighScore" class="text-xl font-black text-amber-300 tabular-nums">0</span>
+          <!-- High Score + Ranking/SQLite Button -->
+          <div class="w-full flex items-center gap-2">
+            <div class="flex-1 rounded-2xl bg-amber-500/10 border border-amber-400/35 px-3 py-2 flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Recorde</span>
+              <span id="startHighScore" class="text-lg font-black text-amber-300 tabular-nums">0</span>
+            </div>
+            <button id="btnOpenRankingStart" type="button"
+              class="rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 px-3 py-2 text-xs font-extrabold text-indigo-200 flex items-center gap-1.5 active:scale-95 transition cursor-pointer">
+              <span>🏆</span>
+              <span>Ranking / DB</span>
+            </button>
           </div>
 
-          <!-- Visual Guide -->
-          <div class="w-full space-y-2 text-left bg-slate-950/70 rounded-2xl p-3.5 border border-slate-800">
-            <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 shadow-[0_0_12px_rgba(52,211,153,0.75)] shrink-0"></span>
-              <div class="text-xs sm:text-sm">
-                <span class="font-bold text-emerald-300">Esferas de Energia:</span>
-                <span class="text-slate-200"> +10 pontos</span>
-              </div>
+          <!-- Player Name Input -->
+          <div class="w-full text-left">
+            <label for="playerNameInput" class="block text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-1">
+              Nome do Piloto
+            </label>
+            <input id="playerNameInput" type="text" maxlength="20" autocomplete="nickname" placeholder="Digite seu nome..."
+              class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/25 px-3 py-2 text-sm font-semibold text-white placeholder-slate-500 select-text transition" />
+            <p id="nameError" class="hidden mt-1 text-[11px] font-semibold text-rose-400">
+              Por favor, digite o nome do piloto para jogar!
+            </p>
+          </div>
+
+          <!-- Avatar Picker -->
+          <div class="w-full text-left">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-violet-300">Escolha seu Avatar</span>
+              <span id="selectedAvatarLabel" class="text-[11px] font-semibold text-slate-300">Astronauta</span>
             </div>
-            <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-gradient-to-br from-orange-400 to-red-600 shadow-[0_0_12px_rgba(249,115,22,0.75)] shrink-0"></span>
-              <div class="text-xs sm:text-sm">
-                <span class="font-bold text-orange-300">Meteoros:</span>
-                <span class="text-slate-200"> -1 vida (você começa com 3)</span>
-              </div>
+            <div id="avatarGrid" class="grid grid-cols-6 gap-1.5">
+              <!-- Populated by JS -->
             </div>
-            <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-violet-500/25 border border-violet-400/50 flex items-center justify-center text-xs font-black text-violet-300 shrink-0">⚡</span>
-              <div class="text-xs sm:text-sm">
-                <span class="font-bold text-violet-300">A cada 100 pontos:</span>
-                <span class="text-slate-200"> Nova fase e queda mais rápida</span>
-              </div>
+          </div>
+
+          <!-- Spaceship Picker -->
+          <div class="w-full text-left">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Escolha sua Nave</span>
+              <span id="selectedShipLabel" class="text-[11px] font-semibold text-cyan-200">Falcão Azul</span>
             </div>
+            <div id="shipGrid" class="grid grid-cols-5 gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Compact Rules Summary -->
+          <div class="w-full rounded-2xl bg-slate-950/75 border border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
+            <span class="flex items-center gap-1 text-emerald-300 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-400 inline-block"></span>
+              Esferas: +10 pts
+            </span>
+            <span class="flex items-center gap-1 text-orange-300 font-semibold">
+              <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-orange-400 to-red-600 inline-block"></span>
+              Meteoros: -1 vida (3)
+            </span>
+            <span class="text-violet-300 font-semibold">⚡ +100 pts = Nova Fase</span>
           </div>
 
           <!-- Play Button -->
           <button id="btnPlay" type="button"
-            class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-cyan-500 to-blue-600 hover:brightness-110 active:scale-[0.98] text-slate-950 font-black text-lg tracking-wide uppercase shadow-lg animate-pulse-glow transition cursor-pointer">
+            class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-cyan-500 to-blue-600 hover:brightness-110 active:scale-[0.98] text-slate-950 font-black text-base sm:text-lg tracking-wide uppercase shadow-lg animate-pulse-glow transition cursor-pointer">
             JOGAR AGORA
           </button>
+        </div>
 
-          <p class="text-[11px] text-slate-400">
-            PC: Setas ◀ ▶ &nbsp;|&nbsp; Celular: Arraste na tela ou botões abaixo
-          </p>
+        <!-- Developer Credits -->
+        <div class="w-full max-w-sm rounded-2xl bg-slate-900/80 border border-indigo-400/25 px-4 py-2.5 text-center shadow-lg shrink-0">
+          <p class="text-[11px] uppercase tracking-wider font-bold text-cyan-300/85">Desenvolvido por:</p>
+          <p class="text-sm font-extrabold text-white mt-0.5">Robson Carlos</p>
+          <div class="mt-0.5 flex flex-col items-center gap-0.5 text-xs text-slate-300">
+            <a href="tel:+5592985973518" class="hover:text-cyan-300 transition">(92)98597-3518</a>
+            <a href="mailto:profrobosncarlos2024@gmail.com" class="hover:text-cyan-300 transition break-all">profrobosncarlos2024@gmail.com</a>
+          </div>
         </div>
       </section>
 
       <!-- Game Over Overlay -->
-      <section id="gameOverScreen" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center p-5 bg-slate-950/75 backdrop-blur-sm">
-        <div class="w-full max-w-sm rounded-3xl bg-slate-900/95 border border-rose-500/35 p-6 shadow-2xl text-center flex flex-col items-center gap-4">
+      <section id="gameOverScreen" class="space-scroll hidden absolute inset-0 z-30 flex flex-col items-center justify-center p-5 overflow-y-auto bg-slate-950/75 backdrop-blur-sm">
+        <div class="w-full max-w-sm rounded-3xl bg-slate-900/95 border border-rose-500/35 p-5 shadow-2xl text-center flex flex-col items-center gap-3.5">
 
           <div class="px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-xs font-extrabold uppercase tracking-widest">
             Missão Encerrada
           </div>
 
-          <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+          <h2 class="text-3xl font-black tracking-tight text-white">
             FIM DE JOGO
           </h2>
+
+          <!-- Pilot & Ship Summary -->
+          <div class="w-full rounded-2xl bg-slate-950/75 border border-indigo-400/25 px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span id="finalPilotAvatar" class="w-9 h-9 shrink-0 flex items-center justify-center"></span>
+              <div class="text-left min-w-0">
+                <div id="finalPilotName" class="text-sm font-extrabold text-white truncate">Piloto</div>
+                <div id="finalPilotShip" class="text-[11px] font-semibold text-cyan-300 truncate">Falcão Azul</div>
+              </div>
+            </div>
+            <span id="finalPilotShipIcon" class="w-8 h-8 shrink-0 flex items-center justify-center"></span>
+          </div>
 
           <div id="newRecordBadge" class="hidden px-4 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-[0_0_20px_rgba(251,191,36,0.5)]">
             ★ NOVO RECORDE! ★
@@ -178,16 +234,16 @@
 
           <!-- Score Summary -->
           <div class="w-full grid grid-cols-2 gap-2.5">
-            <div class="col-span-2 rounded-2xl bg-slate-950/80 border border-cyan-500/30 p-3.5">
+            <div class="col-span-2 rounded-2xl bg-slate-950/80 border border-cyan-500/30 p-3">
               <div class="text-xs font-bold uppercase tracking-wider text-cyan-300/80">Sua Pontuação</div>
               <div id="finalScore" class="text-4xl font-black text-white tabular-nums mt-0.5">0</div>
             </div>
-            <div class="rounded-2xl bg-slate-950/80 border border-violet-500/30 p-3">
+            <div class="rounded-2xl bg-slate-950/80 border border-violet-500/30 p-2.5">
               <div class="text-[11px] font-bold uppercase tracking-wider text-violet-300/80">Fase Alcançada</div>
               <div id="finalLevel" class="text-lg font-extrabold text-violet-200 mt-0.5">Fase 1</div>
             </div>
-            <div class="rounded-2xl bg-slate-950/80 border border-amber-500/30 p-3">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300/80">Recorde</div>
+            <div class="rounded-2xl bg-slate-950/80 border border-amber-500/30 p-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300/80">Recorde Geral</div>
               <div id="finalHighScore" class="text-lg font-extrabold text-amber-300 tabular-nums mt-0.5">0</div>
             </div>
           </div>
@@ -197,6 +253,58 @@
             class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 active:scale-[0.98] text-slate-950 font-black text-lg tracking-wide uppercase shadow-[0_0_24px_rgba(249,115,22,0.45)] transition cursor-pointer">
             JOGAR DE NOVO
           </button>
+
+          <!-- Secondary Actions -->
+          <div class="w-full grid grid-cols-2 gap-2">
+            <button id="btnOpenRankingOver" type="button"
+              class="py-2.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-xs font-bold text-indigo-200 active:scale-95 transition cursor-pointer">
+              🏆 Ranking (SQLite)
+            </button>
+            <button id="btnChangeProfile" type="button"
+              class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 active:scale-95 transition cursor-pointer">
+              Trocar Piloto / Nave
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ranking & SQLite Manager Modal -->
+      <section id="rankingModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="w-full max-w-sm max-h-full rounded-3xl bg-slate-900 border border-indigo-400/35 p-4 shadow-2xl flex flex-col gap-3 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div>
+              <h3 class="text-lg font-black text-white tracking-tight">🏆 Ranking & Banco SQLite</h3>
+              <p id="dbStatusBadge" class="text-[11px] font-semibold text-emerald-300">Inicializando SQLite...</p>
+            </div>
+            <button id="btnCloseRanking" type="button" aria-label="Fechar Ranking"
+              class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold flex items-center justify-center active:scale-95 transition cursor-pointer">
+              ✕
+            </button>
+          </div>
+
+          <!-- Top 10 List -->
+          <div id="rankingList" class="space-scroll flex-1 min-h-[140px] max-h-[280px] overflow-y-auto space-y-1.5 pr-1">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- SQLite Export / Import -->
+          <div class="shrink-0 pt-2 border-t border-slate-800 flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnExportDb" type="button"
+                class="py-2 px-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-[11px] font-bold text-cyan-200 active:scale-95 transition cursor-pointer">
+                💾 Baixar .sqlite
+              </button>
+              <button id="btnImportDb" type="button"
+                class="py-2 px-2.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/40 text-[11px] font-bold text-violet-200 active:scale-95 transition cursor-pointer">
+                📂 Carregar .sqlite
+              </button>
+              <input id="importDbInput" type="file" accept=".sqlite,.db,.sqlite3" class="hidden" />
+            </div>
+            <p id="dbActionFeedback" class="hidden text-center text-[11px] font-semibold text-emerald-300"></p>
+            <p class="text-center text-[10px] text-slate-400">
+              Banco: <code class="text-cyan-300">coletor_espacial.sqlite</code> (SQLite3 no navegador)
+            </p>
+          </div>
         </div>
       </section>
     </main>
@@ -228,12 +336,496 @@
       'use strict';
 
       // =========================================================
+      // Avatars & Spaceships Catalog
+      // =========================================================
+      const AVATARS = [
+        {
+          id: 'astronauta',
+          label: 'Astronauta',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <circle cx="20" cy="20" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="20" cy="19" r="11" fill="#e2e8f0"/>
+            <rect x="12" y="13" width="16" height="10" rx="5" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.5"/>
+            <path d="M15 16.5c1.5-1 3.5-1 5 0" stroke="#e0f2fe" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M11 33c1.5-4 5-6 9-6s7.5 2 9 6" fill="#cbd5e1"/>
+          </svg>`,
+        },
+        {
+          id: 'alien',
+          label: 'Alienígena',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <circle cx="20" cy="20" r="18" fill="#052e16" stroke="#4ade80" stroke-width="2"/>
+            <path d="M14 10L11 5M26 10L29 5" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="11" cy="5" r="2" fill="#bbf7d0"/>
+            <circle cx="29" cy="5" r="2" fill="#bbf7d0"/>
+            <ellipse cx="20" cy="21" rx="11" ry="12" fill="#22c55e"/>
+            <ellipse cx="15.5" cy="19" rx="3" ry="4" transform="rotate(-15 15.5 19)" fill="#020617"/>
+            <ellipse cx="24.5" cy="19" rx="3" ry="4" transform="rotate(15 24.5 19)" fill="#020617"/>
+            <circle cx="16.2" cy="17.8" r="1" fill="#ffffff"/>
+            <circle cx="23.8" cy="17.8" r="1" fill="#ffffff"/>
+            <path d="M16 26.5c2 1.8 6 1.8 8 0" stroke="#052e16" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`,
+        },
+        {
+          id: 'robo',
+          label: 'Robô Cyber',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <circle cx="20" cy="20" r="18" fill="#1e1b4b" stroke="#818cf8" stroke-width="2"/>
+            <path d="M20 7v4" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="20" cy="6" r="2" fill="#f472b6"/>
+            <rect x="10" y="11" width="20" height="17" rx="4" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.5"/>
+            <rect x="12.5" y="15" width="15" height="6" rx="2.5" fill="#0f172a"/>
+            <circle cx="16" cy="18" r="1.8" fill="#22d3ee"/>
+            <circle cx="24" cy="18" r="1.8" fill="#22d3ee"/>
+            <path d="M15 24h10" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+        },
+        {
+          id: 'gato',
+          label: 'Gato Espacial',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <circle cx="20" cy="20" r="18" fill="#172554" stroke="#60a5fa" stroke-width="2"/>
+            <circle cx="20" cy="20" r="13" fill="#0f172a" stroke="#bae6fd" stroke-width="1.5"/>
+            <path d="M12 18L13 11L18 15H22L27 11L28 18C28 24 24.5 28 20 28C15.5 28 12 24 12 18Z" fill="#fb923c"/>
+            <circle cx="16.5" cy="19.5" r="1.6" fill="#0f172a"/>
+            <circle cx="23.5" cy="19.5" r="1.6" fill="#0f172a"/>
+            <polygon points="20,22 18.5,24 21.5,24" fill="#f43f5e"/>
+            <path d="M10 21h4M26 21h4" stroke="#fed7aa" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>`,
+        },
+        {
+          id: 'comandante',
+          label: 'Comandante',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <circle cx="20" cy="20" r="18" fill="#2e1065" stroke="#c084fc" stroke-width="2"/>
+            <path d="M10 15c0-5 4.5-8 10-8s10 3 10 8v7c0 6-4.5 10-10 10s-10-4-10-10v-7z" fill="#4c1d95" stroke="#ddd6fe" stroke-width="1.5"/>
+            <path d="M12 16h16l-2 6H14l-2-6z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.2"/>
+            <path d="M17 11l3-2 3 2" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16 26h8" stroke="#c4b5fd" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`,
+        },
+        {
+          id: 'estrela',
+          label: 'Guardião',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <circle cx="20" cy="20" r="18" fill="#1e1b4b" stroke="#facc15" stroke-width="2"/>
+            <path d="M20 6L23.8 14.2L32.8 15.3L26.1 21.5L27.9 30.5L20 26L12.1 30.5L13.9 21.5L7.2 15.3L16.2 14.2L20 6Z" fill="#facc15" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="17.2" cy="19" r="1.4" fill="#1e1b4b"/>
+            <circle cx="22.8" cy="19" r="1.4" fill="#1e1b4b"/>
+            <path d="M17.5 22.5c1.5 1.3 3.5 1.3 5 0" stroke="#1e1b4b" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>`,
+        },
+      ];
+
+      const SHIPS = [
+        {
+          id: 'falcao',
+          name: 'Falcão Azul',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <path d="M20 4L28 24L23 29H17L12 24L20 4Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.6"/>
+            <path d="M12 24L6 30L14 30L16 26" fill="#4f46e5"/>
+            <path d="M28 24L34 30L26 30L24 26" fill="#4f46e5"/>
+            <circle cx="20" cy="17" r="3.2" fill="#cffafe"/>
+            <path d="M17.5 30L20 37L22.5 30H17.5Z" fill="#f97316"/>
+          </svg>`,
+        },
+        {
+          id: 'fenix',
+          name: 'Fênix Solar',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <path d="M20 4L26 22L20 28L14 22L20 4Z" fill="#ef4444" stroke="#fecaca" stroke-width="1.6"/>
+            <path d="M14 16L5 28L13 26L16 22" fill="#f59e0b"/>
+            <path d="M26 16L35 28L27 26L24 22" fill="#f59e0b"/>
+            <circle cx="20" cy="15" r="2.8" fill="#fef08a"/>
+            <path d="M14 28L16 36L18 28M22 28L24 36L26 28" fill="#fb923c"/>
+          </svg>`,
+        },
+        {
+          id: 'esmeralda',
+          name: 'Viper Esmeralda',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <path d="M20 4L33 29L20 25L7 29L20 4Z" fill="#10b981" stroke="#a7f3d0" stroke-width="1.6"/>
+            <path d="M20 9L24 23H16L20 9Z" fill="#047857"/>
+            <ellipse cx="20" cy="16" rx="2.5" ry="4" fill="#6ee7b7"/>
+            <path d="M18 26L20 36L22 26H18Z" fill="#4ade80"/>
+          </svg>`,
+        },
+        {
+          id: 'nebulosa',
+          name: 'Cruzeiro Nebulosa',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <rect x="8" y="13" width="6" height="17" rx="3" fill="#7c3aed" stroke="#ddd6fe" stroke-width="1.3"/>
+            <rect x="26" y="13" width="6" height="17" rx="3" fill="#7c3aed" stroke="#ddd6fe" stroke-width="1.3"/>
+            <path d="M20 5L26 24H14L20 5Z" fill="#d946ef" stroke="#fae8ff" stroke-width="1.5"/>
+            <circle cx="20" cy="15" r="3" fill="#f5d0fe"/>
+            <path d="M9.5 30L11 36L12.5 30M27.5 30L29 36L30.5 30" fill="#c084fc"/>
+          </svg>`,
+        },
+        {
+          id: 'ovni',
+          name: 'Disco Órbita',
+          svg: `<svg viewBox="0 0 40 40" class="w-full h-full" fill="none">
+            <path d="M13 18c0-5 3.1-8 7-8s7 3 7 8" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1.5"/>
+            <ellipse cx="20" cy="21" rx="15" ry="6" fill="#0f766e" stroke="#5eead4" stroke-width="1.6"/>
+            <circle cx="11" cy="21" r="1.6" fill="#fde047"/>
+            <circle cx="20" cy="22.5" r="1.6" fill="#f472b6"/>
+            <circle cx="29" cy="21" r="1.6" fill="#fde047"/>
+            <path d="M13 27L20 35L27 27" fill="rgba(45,212,191,0.4)"/>
+          </svg>`,
+        },
+      ];
+
+      function getAvatarById(id) {
+        return AVATARS.find((a) => a.id === id) || AVATARS[0];
+      }
+
+      function getShipById(id) {
+        return SHIPS.find((s) => s.id === id) || SHIPS[0];
+      }
+
+      // =========================================================
+      // SQLite3 Database Manager (sql.js + coletor_espacial.sqlite)
+      // =========================================================
+      const DB_B64_STORAGE_KEY = 'coletor_espacial_sqlite_b64';
+      const FALLBACK_JSON_KEY = 'coletor_espacial_fallback_json';
+      const LEGACY_HIGH_SCORE_KEY = 'coletor_espacial_2d_highscore';
+
+      const dbManager = {
+        SQL: null,
+        db: null,
+        usingSqlite: false,
+        ready: false,
+
+        ensureSchema(dbInstance) {
+          dbInstance.run(`
+            CREATE TABLE IF NOT EXISTS players (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+              avatar TEXT NOT NULL DEFAULT 'astronauta',
+              ship TEXT NOT NULL DEFAULT 'falcao',
+              best_score INTEGER NOT NULL DEFAULT 0,
+              games_played INTEGER NOT NULL DEFAULT 0,
+              updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+            );
+            CREATE TABLE IF NOT EXISTS scores (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              player_id INTEGER,
+              player_name TEXT NOT NULL,
+              avatar TEXT NOT NULL,
+              ship TEXT NOT NULL,
+              score INTEGER NOT NULL,
+              level INTEGER NOT NULL,
+              played_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+              FOREIGN KEY (player_id) REFERENCES players(id)
+            );
+            CREATE TABLE IF NOT EXISTS app_state (
+              key TEXT PRIMARY KEY,
+              value TEXT NOT NULL
+            );
+          `);
+        },
+
+        uint8ToBase64(bytes) {
+          let binary = '';
+          const chunkSize = 0x8000;
+          for (let i = 0; i < bytes.length; i += chunkSize) {
+            const chunk = bytes.subarray(i, i + chunkSize);
+            binary += String.fromCharCode.apply(null, chunk);
+          }
+          return btoa(binary);
+        },
+
+        base64ToUint8(base64) {
+          const binary = atob(base64);
+          const len = binary.length;
+          const bytes = new Uint8Array(len);
+          for (let i = 0; i < len; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return bytes;
+        },
+
+        persist() {
+          if (!this.usingSqlite || !this.db) return;
+          try {
+            const exported = this.db.export();
+            const b64 = this.uint8ToBase64(exported);
+            localStorage.setItem(DB_B64_STORAGE_KEY, b64);
+          } catch {
+            // Ignore localStorage quota errors
+          }
+        },
+
+        loadFallbackState() {
+          try {
+            const raw = localStorage.getItem(FALLBACK_JSON_KEY);
+            if (raw) return JSON.parse(raw);
+          } catch {}
+          return { lastPlayer: null, players: [], scores: [] };
+        },
+
+        saveFallbackState(data) {
+          try {
+            localStorage.setItem(FALLBACK_JSON_KEY, JSON.stringify(data));
+          } catch {}
+        },
+
+        queryAll(sql, params = []) {
+          const stmt = this.db.prepare(sql);
+          stmt.bind(params);
+          const rows = [];
+          while (stmt.step()) {
+            rows.push(stmt.getAsObject());
+          }
+          stmt.free();
+          return rows;
+        },
+
+        queryOne(sql, params = []) {
+          const rows = this.queryAll(sql, params);
+          return rows.length > 0 ? rows[0] : null;
+        },
+
+        async init() {
+          if (typeof window.initSqlJs === 'function') {
+            try {
+              this.SQL = await window.initSqlJs({
+                locateFile: (file) => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/${file}`,
+              });
+
+              let loadedBytes = null;
+              try {
+                const savedB64 = localStorage.getItem(DB_B64_STORAGE_KEY);
+                if (savedB64) {
+                  loadedBytes = this.base64ToUint8(savedB64);
+                }
+              } catch {}
+
+              if (!loadedBytes && (location.protocol === 'http:' || location.protocol === 'https:')) {
+                try {
+                  const res = await fetch('./coletor_espacial.sqlite', { cache: 'no-store' });
+                  if (res.ok) {
+                    const buf = await res.arrayBuffer();
+                    if (buf.byteLength >= 16) {
+                      loadedBytes = new Uint8Array(buf);
+                    }
+                  }
+                } catch {}
+              }
+
+              this.db = loadedBytes ? new this.SQL.Database(loadedBytes) : new this.SQL.Database();
+              this.ensureSchema(this.db);
+              this.usingSqlite = true;
+              this.persist();
+            } catch {
+              this.usingSqlite = false;
+              this.db = null;
+            }
+          }
+          this.ready = true;
+        },
+
+        savePlayerProfile(name, avatar, ship) {
+          const cleanName = String(name || '').trim().slice(0, 20);
+          if (!cleanName) return;
+
+          if (this.usingSqlite && this.db) {
+            const existing = this.queryOne('SELECT id FROM players WHERE name = ? COLLATE NOCASE', [cleanName]);
+            if (existing) {
+              this.db.run(
+                `UPDATE players SET name = ?, avatar = ?, ship = ?, updated_at = datetime('now', 'localtime') WHERE id = ?`,
+                [cleanName, avatar, ship, existing.id]
+              );
+            } else {
+              this.db.run(
+                `INSERT INTO players (name, avatar, ship, best_score, games_played) VALUES (?, ?, ?, 0, 0)`,
+                [cleanName, avatar, ship]
+              );
+            }
+            this.db.run(`INSERT OR REPLACE INTO app_state (key, value) VALUES ('last_player_name', ?)`, [cleanName]);
+            this.persist();
+          } else {
+            const fb = this.loadFallbackState();
+            let p = fb.players.find((item) => item.name.toLowerCase() === cleanName.toLowerCase());
+            if (p) {
+              p.name = cleanName;
+              p.avatar = avatar;
+              p.ship = ship;
+            } else {
+              fb.players.push({ name: cleanName, avatar, ship, best_score: 0, games_played: 0 });
+            }
+            fb.lastPlayer = cleanName;
+            this.saveFallbackState(fb);
+          }
+        },
+
+        getLastPlayer() {
+          if (this.usingSqlite && this.db) {
+            const stateRow = this.queryOne(`SELECT value FROM app_state WHERE key = 'last_player_name'`);
+            if (stateRow && stateRow.value) {
+              const p = this.queryOne(
+                `SELECT name, avatar, ship, best_score FROM players WHERE name = ? COLLATE NOCASE`,
+                [stateRow.value]
+              );
+              if (p) return p;
+            }
+            return this.queryOne(`SELECT name, avatar, ship, best_score FROM players ORDER BY updated_at DESC, id DESC LIMIT 1`);
+          }
+          const fb = this.loadFallbackState();
+          if (fb.lastPlayer) {
+            const found = fb.players.find((p) => p.name.toLowerCase() === fb.lastPlayer.toLowerCase());
+            if (found) return found;
+          }
+          return fb.players[0] || null;
+        },
+
+        recordMatch({ name, avatar, ship, score, level }) {
+          const cleanName = String(name || 'Piloto').trim().slice(0, 20) || 'Piloto';
+          const numScore = Math.max(0, Number(score) || 0);
+          const numLevel = Math.max(1, Number(level) || 1);
+
+          if (this.usingSqlite && this.db) {
+            let p = this.queryOne(`SELECT id, best_score, games_played FROM players WHERE name = ? COLLATE NOCASE`, [cleanName]);
+            if (!p) {
+              this.db.run(
+                `INSERT INTO players (name, avatar, ship, best_score, games_played) VALUES (?, ?, ?, ?, 1)`,
+                [cleanName, avatar, ship, numScore]
+              );
+              p = this.queryOne(`SELECT id FROM players WHERE name = ? COLLATE NOCASE`, [cleanName]);
+            } else {
+              const newBest = Math.max(Number(p.best_score) || 0, numScore);
+              this.db.run(
+                `UPDATE players SET name = ?, avatar = ?, ship = ?, best_score = ?, games_played = games_played + 1, updated_at = datetime('now', 'localtime') WHERE id = ?`,
+                [cleanName, avatar, ship, newBest, p.id]
+              );
+            }
+
+            this.db.run(
+              `INSERT INTO scores (player_id, player_name, avatar, ship, score, level) VALUES (?, ?, ?, ?, ?, ?)`,
+              [p ? p.id : null, cleanName, avatar, ship, numScore, numLevel]
+            );
+            this.db.run(`INSERT OR REPLACE INTO app_state (key, value) VALUES ('last_player_name', ?)`, [cleanName]);
+            this.persist();
+          } else {
+            const fb = this.loadFallbackState();
+            let p = fb.players.find((item) => item.name.toLowerCase() === cleanName.toLowerCase());
+            if (!p) {
+              p = { name: cleanName, avatar, ship, best_score: numScore, games_played: 1 };
+              fb.players.push(p);
+            } else {
+              p.best_score = Math.max(p.best_score || 0, numScore);
+              p.games_played = (p.games_played || 0) + 1;
+              p.avatar = avatar;
+              p.ship = ship;
+            }
+            fb.scores.push({ player_name: cleanName, avatar, ship, score: numScore, level: numLevel, played_at: new Date().toISOString() });
+            fb.lastPlayer = cleanName;
+            this.saveFallbackState(fb);
+          }
+
+          try {
+            const currentLegacy = parseInt(localStorage.getItem(LEGACY_HIGH_SCORE_KEY) || '0', 10) || 0;
+            if (numScore > currentLegacy) {
+              localStorage.setItem(LEGACY_HIGH_SCORE_KEY, String(numScore));
+            }
+          } catch {}
+        },
+
+        getGlobalHighScore() {
+          let maxScore = 0;
+          try {
+            const legacy = parseInt(localStorage.getItem(LEGACY_HIGH_SCORE_KEY) || '0', 10);
+            if (Number.isFinite(legacy) && legacy > maxScore) maxScore = legacy;
+          } catch {}
+
+          if (this.usingSqlite && this.db) {
+            const row = this.queryOne(`SELECT COALESCE(MAX(score), 0) AS max_score FROM scores`);
+            const rowPlayers = this.queryOne(`SELECT COALESCE(MAX(best_score), 0) AS max_best FROM players`);
+            maxScore = Math.max(maxScore, Number(row?.max_score) || 0, Number(rowPlayers?.max_best) || 0);
+          } else {
+            const fb = this.loadFallbackState();
+            for (const s of fb.scores) {
+              if ((s.score || 0) > maxScore) maxScore = s.score;
+            }
+          }
+          return maxScore;
+        },
+
+        getTopScores(limit = 10) {
+          if (this.usingSqlite && this.db) {
+            return this.queryAll(
+              `SELECT player_name, avatar, ship, score, level, played_at FROM scores ORDER BY score DESC, level DESC, id DESC LIMIT ?`,
+              [limit]
+            );
+          }
+          const fb = this.loadFallbackState();
+          return [...fb.scores].sort((a, b) => (b.score - a.score) || (b.level - a.level)).slice(0, limit);
+        },
+
+        getStats() {
+          if (this.usingSqlite && this.db) {
+            const pCount = this.queryOne(`SELECT COUNT(*) AS c FROM players`);
+            const sCount = this.queryOne(`SELECT COUNT(*) AS c FROM scores`);
+            return {
+              engine: 'SQLite3 Ativo',
+              players: Number(pCount?.c) || 0,
+              matches: Number(sCount?.c) || 0,
+            };
+          }
+          const fb = this.loadFallbackState();
+          return {
+            engine: 'Modo Local (Offline)',
+            players: fb.players.length,
+            matches: fb.scores.length,
+          };
+        },
+
+        exportDatabaseFile() {
+          if (!this.usingSqlite || !this.db) {
+            return false;
+          }
+          const bytes = this.db.export();
+          const blob = new Blob([bytes], { type: 'application/x-sqlite3' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'coletor_espacial.sqlite';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return true;
+        },
+
+        async importDatabaseFile(file) {
+          if (!this.SQL || !file) return false;
+          const buf = await file.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          const header = String.fromCharCode(...bytes.subarray(0, 15));
+          if (header !== 'SQLite format 3') {
+            throw new Error('Arquivo inválido (não é um banco SQLite3).');
+          }
+          const candidateDb = new this.SQL.Database(bytes);
+          this.ensureSchema(candidateDb);
+          if (this.db) {
+            this.db.close();
+          }
+          this.db = candidateDb;
+          this.usingSqlite = true;
+          this.persist();
+          return true;
+        },
+      };
+
+      // =========================================================
       // DOM Elements
       // =========================================================
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
 
       const hud = document.getElementById('hud');
+      const hudPlayerAvatar = document.getElementById('hudPlayerAvatar');
+      const hudPlayerName = document.getElementById('hudPlayerName');
       const hudScore = document.getElementById('hudScore');
       const hudLevel = document.getElementById('hudLevel');
       const hudHighScore = document.getElementById('hudHighScore');
@@ -245,14 +837,36 @@
 
       const startScreen = document.getElementById('startScreen');
       const startHighScore = document.getElementById('startHighScore');
+      const playerNameInput = document.getElementById('playerNameInput');
+      const nameError = document.getElementById('nameError');
+      const avatarGrid = document.getElementById('avatarGrid');
+      const selectedAvatarLabel = document.getElementById('selectedAvatarLabel');
+      const shipGrid = document.getElementById('shipGrid');
+      const selectedShipLabel = document.getElementById('selectedShipLabel');
       const btnPlay = document.getElementById('btnPlay');
+      const btnOpenRankingStart = document.getElementById('btnOpenRankingStart');
 
       const gameOverScreen = document.getElementById('gameOverScreen');
+      const finalPilotAvatar = document.getElementById('finalPilotAvatar');
+      const finalPilotName = document.getElementById('finalPilotName');
+      const finalPilotShip = document.getElementById('finalPilotShip');
+      const finalPilotShipIcon = document.getElementById('finalPilotShipIcon');
       const finalScore = document.getElementById('finalScore');
       const finalLevel = document.getElementById('finalLevel');
       const finalHighScore = document.getElementById('finalHighScore');
       const newRecordBadge = document.getElementById('newRecordBadge');
       const btnRestart = document.getElementById('btnRestart');
+      const btnOpenRankingOver = document.getElementById('btnOpenRankingOver');
+      const btnChangeProfile = document.getElementById('btnChangeProfile');
+
+      const rankingModal = document.getElementById('rankingModal');
+      const dbStatusBadge = document.getElementById('dbStatusBadge');
+      const rankingList = document.getElementById('rankingList');
+      const btnCloseRanking = document.getElementById('btnCloseRanking');
+      const btnExportDb = document.getElementById('btnExportDb');
+      const btnImportDb = document.getElementById('btnImportDb');
+      const importDbInput = document.getElementById('importDbInput');
+      const dbActionFeedback = document.getElementById('dbActionFeedback');
 
       const levelToast = document.getElementById('levelToast');
       const levelToastTitle = document.getElementById('levelToastTitle');
@@ -261,29 +875,7 @@
       const btnRight = document.getElementById('btnRight');
 
       // =========================================================
-      // High Score Persistence
-      // =========================================================
-      const STORAGE_KEY = 'coletor_espacial_2d_highscore';
-
-      function loadHighScore() {
-        try {
-          const val = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
-          return Number.isFinite(val) && val > 0 ? val : 0;
-        } catch {
-          return 0;
-        }
-      }
-
-      function saveHighScore(value) {
-        try {
-          localStorage.setItem(STORAGE_KEY, String(value));
-        } catch {
-          // Ignore storage errors (e.g. private browsing restrictions)
-        }
-      }
-
-      // =========================================================
-      // Web Audio Sound Synthesizer (Zero external assets)
+      // Web Audio Sound Synthesizer
       // =========================================================
       let audioCtx = null;
       let soundEnabled = true;
@@ -361,11 +953,17 @@
       });
 
       // =========================================================
-      // Game State & Configuration
+      // Game State & Selected Profile
       // =========================================================
       const INITIAL_LIVES = 3;
       const POINTS_PER_ORB = 10;
       const POINTS_PER_LEVEL = 100;
+
+      const profile = {
+        name: '',
+        avatar: AVATARS[0].id,
+        ship: SHIPS[0].id,
+      };
 
       const state = {
         mode: 'start', // 'start' | 'playing' | 'gameover'
@@ -374,7 +972,7 @@
         score: 0,
         level: 1,
         lives: INITIAL_LIVES,
-        highScore: loadHighScore(),
+        highScore: 0,
         beatRecordThisRun: false,
         spawnTimer: 0,
         invulnTimer: 0,
@@ -405,6 +1003,180 @@
       let entities = [];
       let particles = [];
       let floatingTexts = [];
+
+      // =========================================================
+      // Profile Selector Rendering (Avatars & Ships)
+      // =========================================================
+      function renderAvatarGrid() {
+        avatarGrid.innerHTML = '';
+        for (const av of AVATARS) {
+          const isSelected = profile.avatar === av.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = av.label;
+          btn.setAttribute('aria-label', `Avatar ${av.label}`);
+          btn.setAttribute('aria-pressed', String(isSelected));
+          btn.className = isSelected
+            ? 'p-1.5 rounded-xl bg-cyan-500/20 border-2 border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.45)] scale-105 transition cursor-pointer flex items-center justify-center aspect-square'
+            : 'p-1.5 rounded-xl bg-slate-950/80 border border-slate-700 hover:border-indigo-400/60 transition cursor-pointer flex items-center justify-center aspect-square opacity-80 hover:opacity-100';
+          btn.innerHTML = av.svg;
+          btn.addEventListener('click', () => {
+            profile.avatar = av.id;
+            selectedAvatarLabel.textContent = av.label;
+            renderAvatarGrid();
+          });
+          avatarGrid.appendChild(btn);
+        }
+        selectedAvatarLabel.textContent = getAvatarById(profile.avatar).label;
+      }
+
+      function renderShipGrid() {
+        shipGrid.innerHTML = '';
+        for (const sh of SHIPS) {
+          const isSelected = profile.ship === sh.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = sh.name;
+          btn.setAttribute('aria-label', `Nave ${sh.name}`);
+          btn.setAttribute('aria-pressed', String(isSelected));
+          btn.className = isSelected
+            ? 'p-1.5 rounded-xl bg-emerald-500/20 border-2 border-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.45)] scale-105 transition cursor-pointer flex items-center justify-center aspect-square'
+            : 'p-1.5 rounded-xl bg-slate-950/80 border border-slate-700 hover:border-cyan-400/60 transition cursor-pointer flex items-center justify-center aspect-square opacity-80 hover:opacity-100';
+          btn.innerHTML = sh.svg;
+          btn.addEventListener('click', () => {
+            profile.ship = sh.id;
+            selectedShipLabel.textContent = sh.name;
+            renderShipGrid();
+          });
+          shipGrid.appendChild(btn);
+        }
+        selectedShipLabel.textContent = getShipById(profile.ship).name;
+      }
+
+      // =========================================================
+      // Ranking & SQLite Modal
+      // =========================================================
+      function showDbFeedback(msg, isError = false) {
+        dbActionFeedback.textContent = msg;
+        dbActionFeedback.className = isError
+          ? 'text-center text-[11px] font-semibold text-rose-400'
+          : 'text-center text-[11px] font-semibold text-emerald-300';
+        dbActionFeedback.classList.remove('hidden');
+      }
+
+      function renderRankingModal() {
+        const stats = dbManager.getStats();
+        dbStatusBadge.textContent = `${stats.engine} • ${stats.players} piloto(s) • ${stats.matches} partida(s)`;
+
+        const rows = dbManager.getTopScores(10);
+        rankingList.innerHTML = '';
+
+        if (rows.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'rounded-2xl bg-slate-950/80 border border-slate-800 p-5 text-center text-xs text-slate-400';
+          empty.textContent = 'Nenhuma partida registrada ainda. Jogue para estrear o ranking!';
+          rankingList.appendChild(empty);
+          return;
+        }
+
+        rows.forEach((row, index) => {
+          const av = getAvatarById(row.avatar);
+          const sh = getShipById(row.ship);
+          const rankLabel = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}º`;
+
+          const item = document.createElement('div');
+          item.className = index === 0
+            ? 'rounded-2xl bg-amber-500/10 border border-amber-400/35 px-3 py-2 flex items-center justify-between gap-2'
+            : 'rounded-2xl bg-slate-950/80 border border-slate-800 px-3 py-2 flex items-center justify-between gap-2';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2 min-w-0';
+
+          const rankSpan = document.createElement('span');
+          rankSpan.className = 'w-6 text-center text-sm font-black text-amber-300 shrink-0';
+          rankSpan.textContent = rankLabel;
+
+          const avWrap = document.createElement('span');
+          avWrap.className = 'w-7 h-7 shrink-0 flex items-center justify-center';
+          avWrap.innerHTML = av.svg;
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'text-xs font-extrabold text-white truncate';
+          nameEl.textContent = row.player_name;
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'text-[10px] text-slate-400 truncate';
+          metaEl.textContent = `${sh.name} • Fase ${row.level}`;
+
+          info.appendChild(nameEl);
+          info.appendChild(metaEl);
+
+          left.appendChild(rankSpan);
+          left.appendChild(avWrap);
+          left.appendChild(info);
+
+          const scoreEl = document.createElement('div');
+          scoreEl.className = 'text-sm font-black text-cyan-300 tabular-nums shrink-0';
+          scoreEl.textContent = `${row.score} pts`;
+
+          item.appendChild(left);
+          item.appendChild(scoreEl);
+          rankingList.appendChild(item);
+        });
+      }
+
+      function openRankingModal() {
+        dbActionFeedback.classList.add('hidden');
+        renderRankingModal();
+        rankingModal.classList.remove('hidden');
+      }
+
+      function closeRankingModal() {
+        rankingModal.classList.add('hidden');
+      }
+
+      btnOpenRankingStart.addEventListener('click', openRankingModal);
+      btnOpenRankingOver.addEventListener('click', openRankingModal);
+      btnCloseRanking.addEventListener('click', closeRankingModal);
+
+      btnExportDb.addEventListener('click', () => {
+        if (dbManager.exportDatabaseFile()) {
+          showDbFeedback('Arquivo coletor_espacial.sqlite baixado com sucesso!');
+        } else {
+          showDbFeedback('Banco SQLite não disponível no modo offline.', true);
+        }
+      });
+
+      btnImportDb.addEventListener('click', () => {
+        importDbInput.value = '';
+        importDbInput.click();
+      });
+
+      importDbInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          await dbManager.importDatabaseFile(file);
+          state.highScore = dbManager.getGlobalHighScore();
+          const last = dbManager.getLastPlayer();
+          if (last) {
+            profile.name = last.name;
+            profile.avatar = getAvatarById(last.avatar).id;
+            profile.ship = getShipById(last.ship).id;
+            playerNameInput.value = profile.name;
+            renderAvatarGrid();
+            renderShipGrid();
+          }
+          updateHUD();
+          renderRankingModal();
+          showDbFeedback(`Banco "${file.name}" carregado com sucesso!`);
+        } catch (err) {
+          showDbFeedback(err.message || 'Erro ao carregar arquivo SQLite.', true);
+        }
+      });
 
       // =========================================================
       // Canvas Sizing & Starfield Initialization
@@ -456,14 +1228,12 @@
         state.width = rect.width;
         state.height = rect.height;
 
-        // Scale player subtly for very narrow screens
         const scale = Math.max(0.84, Math.min(1.05, state.width / 420));
         player.width = 48 * scale;
         player.height = 44 * scale;
         player.speed = Math.max(320, state.width * 0.88);
         player.y = state.height - Math.max(40, player.height * 0.98);
 
-        // Preserve relative horizontal position on resize
         const ratio = player.x / prevWidth;
         if (Number.isFinite(ratio) && ratio > 0 && ratio < 1) {
           player.x = ratio * state.width;
@@ -488,8 +1258,8 @@
           const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
           svg.setAttribute('viewBox', '0 0 24 24');
           svg.setAttribute('class', alive
-            ? 'w-5 h-5 sm:w-5 sm:h-5 text-rose-500 drop-shadow-[0_0_6px_rgba(244,63,94,0.8)] transition-transform duration-200'
-            : 'w-5 h-5 sm:w-5 sm:h-5 text-slate-700 transition-opacity duration-200');
+            ? 'w-4 h-4 sm:w-5 sm:h-5 text-rose-500 drop-shadow-[0_0_6px_rgba(244,63,94,0.8)] transition-transform duration-200'
+            : 'w-4 h-4 sm:w-5 sm:h-5 text-slate-700 transition-opacity duration-200');
           svg.setAttribute('fill', alive ? 'currentColor' : 'none');
           svg.setAttribute('stroke', 'currentColor');
           svg.setAttribute('stroke-width', '2');
@@ -505,6 +1275,8 @@
       }
 
       function updateHUD() {
+        hudPlayerAvatar.innerHTML = getAvatarById(profile.avatar).svg;
+        hudPlayerName.textContent = profile.name || 'Piloto';
         hudScore.textContent = String(state.score);
         hudLevel.textContent = `Fase ${state.level}`;
         hudHighScore.textContent = String(state.highScore);
@@ -525,13 +1297,31 @@
       // =========================================================
       // Game Lifecycle
       // =========================================================
+      function validateAndStartGame() {
+        const typedName = playerNameInput.value.trim();
+        if (!typedName) {
+          nameError.classList.remove('hidden');
+          playerNameInput.classList.add('border-rose-500');
+          playerNameInput.focus();
+          return;
+        }
+        nameError.classList.add('hidden');
+        playerNameInput.classList.remove('border-rose-500');
+
+        profile.name = typedName.slice(0, 20);
+        dbManager.savePlayerProfile(profile.name, profile.avatar, profile.ship);
+        startGame();
+      }
+
       function startGame() {
         ensureAudioContext();
+        closeRankingModal();
 
         state.mode = 'playing';
         state.score = 0;
         state.level = 1;
         state.lives = INITIAL_LIVES;
+        state.highScore = Math.max(state.highScore, dbManager.getGlobalHighScore());
         state.beatRecordThisRun = false;
         state.spawnTimer = 0.25;
         state.invulnTimer = 0;
@@ -565,8 +1355,24 @@
         input.pointerTargetX = null;
         hideLevelToast();
 
+        dbManager.recordMatch({
+          name: profile.name || 'Piloto',
+          avatar: profile.avatar,
+          ship: profile.ship,
+          score: state.score,
+          level: state.level,
+        });
+        state.highScore = Math.max(state.highScore, dbManager.getGlobalHighScore());
+
         hud.classList.add('hidden');
         gameOverScreen.classList.remove('hidden');
+
+        const av = getAvatarById(profile.avatar);
+        const sh = getShipById(profile.ship);
+        finalPilotAvatar.innerHTML = av.svg;
+        finalPilotName.textContent = profile.name || 'Piloto';
+        finalPilotShip.textContent = `Nave: ${sh.name}`;
+        finalPilotShipIcon.innerHTML = sh.svg;
 
         finalScore.textContent = String(state.score);
         finalLevel.textContent = `Fase ${state.level}`;
@@ -590,7 +1396,6 @@
       }
 
       function spawnEntity() {
-        // Slightly more meteors at higher phases, while keeping plenty of energy orbs
         const meteorChance = Math.min(0.56, 0.34 + (state.level - 1) * 0.03);
         const isMeteor = Math.random() < meteorChance;
 
@@ -601,7 +1406,6 @@
         const padding = radius + 12;
         const usableWidth = Math.max(40, state.width - padding * 2);
 
-        // Retry X up to 5 times to avoid spawning directly on top of another recent object
         let x = padding + Math.random() * usableWidth;
         for (let attempt = 0; attempt < 5; attempt++) {
           const candidate = padding + Math.random() * usableWidth;
@@ -696,7 +1500,6 @@
         state.elapsed += dt;
         updateStars(dt);
 
-        // Update particles and floating texts even during game over fade
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
@@ -720,7 +1523,6 @@
 
         if (state.mode !== 'playing') return;
 
-        // Timers
         if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
         if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
         if (state.toastTimer > 0) {
@@ -728,7 +1530,6 @@
           if (state.toastTimer <= 0) hideLevelToast();
         }
 
-        // Player Movement (Keyboard / Buttons / Touch Drag)
         const prevX = player.x;
         let moveDir = 0;
         if (input.left) moveDir -= 1;
@@ -751,14 +1552,12 @@
         const targetTilt = Math.max(-0.22, Math.min(0.22, (player.vx / player.speed) * 0.18));
         player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 14);
 
-        // Spawn Falling Objects
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0) {
           spawnEntity();
           state.spawnTimer = getSpawnInterval() * (0.78 + Math.random() * 0.44);
         }
 
-        // Update Entities & Check Collisions
         const shipCenterX = player.x;
         const shipCenterY = player.y - player.height * 0.08;
         const shipOrbRadius = player.width * 0.46;
@@ -782,13 +1581,11 @@
             e.pulsePhase += 5 * dt;
           }
 
-          // Off-screen cleanup
           if (e.y - e.radius > state.height + 30) {
             entities.splice(i, 1);
             continue;
           }
 
-          // Circle collision test against player ship
           const dx = e.x - shipCenterX;
           const dy = e.y - shipCenterY;
           const distSq = dx * dx + dy * dy;
@@ -816,7 +1613,6 @@
         if (state.score > state.highScore) {
           state.highScore = state.score;
           state.beatRecordThisRun = true;
-          saveHighScore(state.highScore);
         }
 
         const newLevel = Math.floor(state.score / POINTS_PER_LEVEL) + 1;
@@ -863,7 +1659,6 @@
       // Canvas Drawing Routines
       // =========================================================
       function drawBackground() {
-        // Deep space gradient
         const grad = ctx.createLinearGradient(0, 0, 0, state.height);
         grad.addColorStop(0, '#040714');
         grad.addColorStop(0.55, '#09102b');
@@ -871,7 +1666,6 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, state.width, state.height);
 
-        // Subtle nebula glow accents
         const neb1 = ctx.createRadialGradient(state.width * 0.2, state.height * 0.25, 10, state.width * 0.2, state.height * 0.25, state.width * 0.55);
         neb1.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
         neb1.addColorStop(1, 'rgba(56, 189, 248, 0)');
@@ -884,7 +1678,6 @@
         ctx.fillStyle = neb2;
         ctx.fillRect(0, 0, state.width, state.height);
 
-        // Twinkling Stars
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
           const twinkle = 0.65 + 0.35 * Math.sin(s.twinklePhase);
@@ -910,7 +1703,6 @@
         ctx.save();
         ctx.translate(orb.x, orb.y);
 
-        // Outer aura
         const aura = ctx.createRadialGradient(0, 0, orb.radius * 0.2, 0, 0, outerRadius);
         aura.addColorStop(0, glowColor);
         aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -919,7 +1711,6 @@
         ctx.arc(0, 0, outerRadius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Sphere body
         const bodyGrad = ctx.createRadialGradient(-orb.radius * 0.3, -orb.radius * 0.3, orb.radius * 0.1, 0, 0, orb.radius);
         bodyGrad.addColorStop(0, coreLight);
         bodyGrad.addColorStop(0.45, coreMid);
@@ -929,7 +1720,6 @@
         ctx.arc(0, 0, orb.radius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Specular highlight
         ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
         ctx.beginPath();
         ctx.arc(-orb.radius * 0.32, -orb.radius * 0.32, orb.radius * 0.24, 0, Math.PI * 2);
@@ -942,7 +1732,6 @@
         ctx.save();
         ctx.translate(meteor.x, meteor.y);
 
-        // Fiery trail rising above the falling meteor
         const trailGrad = ctx.createLinearGradient(0, -meteor.radius * 2.3, 0, meteor.radius * 0.6);
         trailGrad.addColorStop(0, 'rgba(249, 115, 22, 0)');
         trailGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.32)');
@@ -955,7 +1744,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Spinning rocky body
         ctx.rotate(meteor.rotation);
 
         const isRed = meteor.palette === 'red';
@@ -980,7 +1768,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Inner crater details
         ctx.fillStyle = 'rgba(67, 20, 7, 0.45)';
         ctx.beginPath();
         ctx.arc(-meteor.radius * 0.25, meteor.radius * 0.12, meteor.radius * 0.22, 0, Math.PI * 2);
@@ -990,8 +1777,22 @@
         ctx.restore();
       }
 
+      function drawThrusterFlame(x, y, widthFactor, length, topColor, midColor) {
+        const flicker = 0.8 + Math.random() * 0.45;
+        const grad = ctx.createLinearGradient(x, y, x, y + length * flicker);
+        grad.addColorStop(0, topColor);
+        grad.addColorStop(0.45, midColor);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(x - widthFactor, y);
+        ctx.lineTo(x, y + length * flicker);
+        ctx.lineTo(x + widthFactor, y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
       function drawPlayer() {
-        // Blink when temporarily invulnerable after taking damage
         if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 16) % 2 === 0) {
           return;
         }
@@ -1003,63 +1804,230 @@
         ctx.translate(player.x, player.y);
         ctx.rotate(player.tilt);
 
-        // Thruster flame
-        const flameFlicker = 0.8 + Math.random() * 0.45;
-        const flameGrad = ctx.createLinearGradient(0, h * 0.28, 0, h * 0.28 + 18 * flameFlicker);
-        flameGrad.addColorStop(0, '#fef08a');
-        flameGrad.addColorStop(0.45, '#f97316');
-        flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
-        ctx.fillStyle = flameGrad;
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.14, h * 0.3);
-        ctx.lineTo(0, h * 0.3 + 18 * flameFlicker);
-        ctx.lineTo(w * 0.14, h * 0.3);
-        ctx.closePath();
-        ctx.fill();
+        switch (profile.ship) {
+          case 'fenix': {
+            // Twin golden-red thrusters
+            drawThrusterFlame(-w * 0.16, h * 0.28, w * 0.09, 17, '#fef08a', '#f97316');
+            drawThrusterFlame(w * 0.16, h * 0.28, w * 0.09, 17, '#fef08a', '#f97316');
 
-        // Side wings
-        ctx.fillStyle = '#4f46e5';
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.18, -h * 0.05);
-        ctx.lineTo(-w * 0.52, h * 0.32);
-        ctx.lineTo(-w * 0.2, h * 0.28);
-        ctx.closePath();
-        ctx.fill();
+            // Swept golden wings
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.16, -h * 0.12);
+            ctx.lineTo(-w * 0.56, h * 0.34);
+            ctx.lineTo(-w * 0.22, h * 0.22);
+            ctx.closePath();
+            ctx.fill();
 
-        ctx.beginPath();
-        ctx.moveTo(w * 0.18, -h * 0.05);
-        ctx.lineTo(w * 0.52, h * 0.32);
-        ctx.lineTo(w * 0.2, h * 0.28);
-        ctx.closePath();
-        ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(w * 0.16, -h * 0.12);
+            ctx.lineTo(w * 0.56, h * 0.34);
+            ctx.lineTo(w * 0.22, h * 0.22);
+            ctx.closePath();
+            ctx.fill();
 
-        // Main fuselage
-        const hullGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.35);
-        hullGrad.addColorStop(0, '#e0f2fe');
-        hullGrad.addColorStop(0.5, '#38bdf8');
-        hullGrad.addColorStop(1, '#1d4ed8');
-        ctx.fillStyle = hullGrad;
-        ctx.strokeStyle = '#bae6fd';
-        ctx.lineWidth = 1.6;
+            // Crimson angular hull
+            const hull = ctx.createLinearGradient(0, -h * 0.52, 0, h * 0.34);
+            hull.addColorStop(0, '#fecaca');
+            hull.addColorStop(0.45, '#ef4444');
+            hull.addColorStop(1, '#991b1b');
+            ctx.fillStyle = hull;
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.54);
+            ctx.lineTo(w * 0.24, h * 0.18);
+            ctx.lineTo(0, h * 0.34);
+            ctx.lineTo(-w * 0.24, h * 0.18);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
 
-        ctx.beginPath();
-        ctx.moveTo(0, -h * 0.52);
-        ctx.quadraticCurveTo(w * 0.28, -h * 0.1, w * 0.24, h * 0.32);
-        ctx.lineTo(-w * 0.24, h * 0.32);
-        ctx.quadraticCurveTo(-w * 0.28, -h * 0.1, 0, -h * 0.52);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+            // Cockpit
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(0, -h * 0.1, w * 0.09, h * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
 
-        // Glowing cockpit canopy
-        const canopyGrad = ctx.createRadialGradient(0, -h * 0.1, 1, 0, -h * 0.06, w * 0.15);
-        canopyGrad.addColorStop(0, '#ffffff');
-        canopyGrad.addColorStop(0.5, '#67e8f9');
-        canopyGrad.addColorStop(1, '#0284c7');
-        ctx.fillStyle = canopyGrad;
-        ctx.beginPath();
-        ctx.ellipse(0, -h * 0.06, w * 0.11, h * 0.16, 0, 0, Math.PI * 2);
-        ctx.fill();
+          case 'esmeralda': {
+            // Ion green flame
+            drawThrusterFlame(0, h * 0.26, w * 0.14, 20, '#dcfce7', '#22c55e');
+
+            // Delta stealth body
+            const deltaGrad = ctx.createLinearGradient(0, -h * 0.52, 0, h * 0.32);
+            deltaGrad.addColorStop(0, '#d1fae5');
+            deltaGrad.addColorStop(0.5, '#10b981');
+            deltaGrad.addColorStop(1, '#065f46');
+            ctx.fillStyle = deltaGrad;
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.54);
+            ctx.lineTo(w * 0.52, h * 0.32);
+            ctx.lineTo(0, h * 0.2);
+            ctx.lineTo(-w * 0.52, h * 0.32);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Center ridge
+            ctx.fillStyle = '#047857';
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.34);
+            ctx.lineTo(w * 0.16, h * 0.22);
+            ctx.lineTo(-w * 0.16, h * 0.22);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cockpit
+            ctx.fillStyle = '#a7f3d0';
+            ctx.beginPath();
+            ctx.ellipse(0, -h * 0.08, w * 0.09, h * 0.16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+
+          case 'nebulosa': {
+            // Twin violet warp thrusters
+            drawThrusterFlame(-w * 0.32, h * 0.28, w * 0.09, 18, '#fae8ff', '#a855f7');
+            drawThrusterFlame(w * 0.32, h * 0.28, w * 0.09, 18, '#fae8ff', '#a855f7');
+
+            // Bridge bar
+            ctx.fillStyle = '#581c87';
+            ctx.fillRect(-w * 0.34, h * 0.04, w * 0.68, h * 0.14);
+
+            // Side pods
+            ctx.fillStyle = '#7c3aed';
+            ctx.strokeStyle = '#ddd6fe';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.roundRect(-w * 0.44, -h * 0.18, w * 0.22, h * 0.48, 6);
+            ctx.roundRect(w * 0.22, -h * 0.18, w * 0.22, h * 0.48, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Center magenta nose
+            const nebGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.28);
+            nebGrad.addColorStop(0, '#fae8ff');
+            nebGrad.addColorStop(0.5, '#d946ef');
+            nebGrad.addColorStop(1, '#701a75');
+            ctx.fillStyle = nebGrad;
+            ctx.strokeStyle = '#f5d0fe';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.5);
+            ctx.lineTo(w * 0.22, h * 0.24);
+            ctx.lineTo(-w * 0.22, h * 0.24);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f5d0fe';
+            ctx.beginPath();
+            ctx.arc(0, -h * 0.06, w * 0.1, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+
+          case 'ovni': {
+            // Cyan anti-gravity glow underneath
+            const beam = ctx.createRadialGradient(0, h * 0.22, 2, 0, h * 0.22, w * 0.45);
+            beam.addColorStop(0, 'rgba(45, 212, 191, 0.55)');
+            beam.addColorStop(1, 'rgba(45, 212, 191, 0)');
+            ctx.fillStyle = beam;
+            ctx.beginPath();
+            ctx.ellipse(0, h * 0.24, w * 0.42, h * 0.22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glass dome
+            const domeGrad = ctx.createRadialGradient(-w * 0.06, -h * 0.2, 2, 0, -h * 0.12, w * 0.28);
+            domeGrad.addColorStop(0, '#ffffff');
+            domeGrad.addColorStop(0.5, '#67e8f9');
+            domeGrad.addColorStop(1, '#0891b2');
+            ctx.fillStyle = domeGrad;
+            ctx.strokeStyle = '#cffafe';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.ellipse(0, -h * 0.1, w * 0.24, h * 0.24, 0, Math.PI, Math.PI * 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Saucer body
+            const saucerGrad = ctx.createLinearGradient(0, -h * 0.14, 0, h * 0.2);
+            saucerGrad.addColorStop(0, '#5eead4');
+            saucerGrad.addColorStop(0.5, '#0f766e');
+            saucerGrad.addColorStop(1, '#134e4a');
+            ctx.fillStyle = saucerGrad;
+            ctx.strokeStyle = '#99f6e4';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(0, h * 0.04, w * 0.5, h * 0.19, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Animated rim lights
+            const blink = Math.floor(state.elapsed * 8) % 3;
+            const lightColors = ['#fde047', '#f472b6', '#38bdf8'];
+            for (let i = -1; i <= 1; i++) {
+              ctx.fillStyle = lightColors[(i + 1 + blink) % 3];
+              ctx.beginPath();
+              ctx.arc(i * w * 0.26, h * 0.06, w * 0.055, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            break;
+          }
+
+          case 'falcao':
+          default: {
+            // Classic Falcão Azul
+            drawThrusterFlame(0, h * 0.3, w * 0.14, 18, '#fef08a', '#f97316');
+
+            ctx.fillStyle = '#4f46e5';
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.18, -h * 0.05);
+            ctx.lineTo(-w * 0.52, h * 0.32);
+            ctx.lineTo(-w * 0.2, h * 0.28);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(w * 0.18, -h * 0.05);
+            ctx.lineTo(w * 0.52, h * 0.32);
+            ctx.lineTo(w * 0.2, h * 0.28);
+            ctx.closePath();
+            ctx.fill();
+
+            const hullGrad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.35);
+            hullGrad.addColorStop(0, '#e0f2fe');
+            hullGrad.addColorStop(0.5, '#38bdf8');
+            hullGrad.addColorStop(1, '#1d4ed8');
+            ctx.fillStyle = hullGrad;
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 1.6;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.52);
+            ctx.quadraticCurveTo(w * 0.28, -h * 0.1, w * 0.24, h * 0.32);
+            ctx.lineTo(-w * 0.24, h * 0.32);
+            ctx.quadraticCurveTo(-w * 0.28, -h * 0.1, 0, -h * 0.52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            const canopyGrad = ctx.createRadialGradient(0, -h * 0.1, 1, 0, -h * 0.06, w * 0.15);
+            canopyGrad.addColorStop(0, '#ffffff');
+            canopyGrad.addColorStop(0.5, '#67e8f9');
+            canopyGrad.addColorStop(1, '#0284c7');
+            ctx.fillStyle = canopyGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, -h * 0.06, w * 0.11, h * 0.16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+        }
 
         ctx.restore();
       }
@@ -1093,7 +2061,6 @@
       function draw() {
         ctx.save();
 
-        // Screen shake on meteor impact
         if (state.shakeTimer > 0) {
           const intensity = 6 * (state.shakeTimer / 0.28);
           ctx.translate((Math.random() - 0.5) * intensity * 2, (Math.random() - 0.5) * intensity * 2);
@@ -1135,7 +2102,25 @@
         btn.classList.toggle('control-btn-active', active);
       }
 
+      function isTypingInField() {
+        const active = document.activeElement;
+        return active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+      }
+
       window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !rankingModal.classList.contains('hidden')) {
+          closeRankingModal();
+          return;
+        }
+
+        if (isTypingInField()) {
+          if (e.key === 'Enter' && state.mode === 'start' && rankingModal.classList.contains('hidden')) {
+            e.preventDefault();
+            validateAndStartGame();
+          }
+          return;
+        }
+
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
           e.preventDefault();
           input.left = true;
@@ -1144,9 +2129,13 @@
           e.preventDefault();
           input.right = true;
           setButtonActive(btnRight, true);
-        } else if ((e.key === 'Enter' || e.key === ' ') && state.mode !== 'playing') {
+        } else if ((e.key === 'Enter' || e.key === ' ') && state.mode !== 'playing' && rankingModal.classList.contains('hidden')) {
           e.preventDefault();
-          startGame();
+          if (state.mode === 'start') {
+            validateAndStartGame();
+          } else {
+            startGame();
+          }
         }
       });
 
@@ -1172,7 +2161,6 @@
 
       window.addEventListener('blur', resetAllInputs);
 
-      // Canvas Pointer Drag (Mobile touch drag & mouse drag)
       function updatePointerTarget(clientX) {
         const rect = canvas.getBoundingClientRect();
         input.pointerTargetX = clientX - rect.left;
@@ -1204,7 +2192,6 @@
       canvas.addEventListener('pointerup', endCanvasPointer);
       canvas.addEventListener('pointercancel', endCanvasPointer);
 
-      // Bottom On-Screen Buttons (Esquerda / Direita)
       function bindHoldButton(btn, direction) {
         const press = (e) => {
           e.preventDefault();
@@ -1231,18 +2218,50 @@
       bindHoldButton(btnLeft, 'left');
       bindHoldButton(btnRight, 'right');
 
-      // Start & Restart Buttons
-      btnPlay.addEventListener('click', startGame);
+      playerNameInput.addEventListener('input', () => {
+        if (playerNameInput.value.trim()) {
+          nameError.classList.add('hidden');
+          playerNameInput.classList.remove('border-rose-500');
+        }
+      });
+
+      btnPlay.addEventListener('click', validateAndStartGame);
       btnRestart.addEventListener('click', startGame);
+      btnChangeProfile.addEventListener('click', () => {
+        state.mode = 'start';
+        gameOverScreen.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+        updateHUD();
+      });
 
       // =========================================================
       // Boot
       // =========================================================
-      window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
-      updateHUD();
-      renderLives();
-      requestAnimationFrame(frame);
+      async function boot() {
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        renderAvatarGrid();
+        renderShipGrid();
+        renderLives();
+
+        await dbManager.init();
+
+        state.highScore = dbManager.getGlobalHighScore();
+        const lastPlayer = dbManager.getLastPlayer();
+        if (lastPlayer) {
+          profile.name = lastPlayer.name || '';
+          profile.avatar = getAvatarById(lastPlayer.avatar).id;
+          profile.ship = getShipById(lastPlayer.ship).id;
+          playerNameInput.value = profile.name;
+          renderAvatarGrid();
+          renderShipGrid();
+        }
+
+        updateHUD();
+        requestAnimationFrame(frame);
+      }
+
+      boot();
     })();
   </script>
 </body>
