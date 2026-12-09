@@ -55,49 +55,68 @@
   <div class="w-full max-w-[540px] h-full flex flex-col relative bg-[#070b1e] sm:border-x sm:border-indigo-500/25 shadow-[0_0_60px_rgba(30,58,138,0.45)] overflow-hidden">
 
     <!-- Top HUD (Visible during gameplay) -->
-    <header id="hud" class="hidden z-20 px-2.5 sm:px-3 py-2 bg-slate-950/85 backdrop-blur-md border-b border-indigo-500/25 flex items-center justify-between gap-1.5 shrink-0">
-      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-        <!-- Active Pilot Badge -->
-        <div class="bg-slate-900/90 border border-indigo-400/30 rounded-xl px-2 py-1 flex items-center gap-1.5 max-w-[116px] sm:max-w-[140px]">
-          <span id="hudPlayerAvatar" class="w-6 h-6 shrink-0 flex items-center justify-center"></span>
-          <span id="hudPlayerName" class="text-xs font-extrabold text-cyan-100 truncate">Piloto</span>
+    <header id="hud" class="hidden z-20 px-2.5 sm:px-3 py-2 bg-slate-950/85 backdrop-blur-md border-b border-indigo-500/25 flex flex-col gap-1.5 shrink-0">
+      <!-- Row 1: Pilot, Stats & Hearts -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <!-- Active Pilot Badge -->
+          <div class="bg-slate-900/90 border border-indigo-400/30 rounded-xl px-2 py-1 flex items-center gap-1.5 max-w-[112px] sm:max-w-[140px]">
+            <span id="hudPlayerAvatar" class="w-5 h-5 sm:w-6 sm:h-6 shrink-0 flex items-center justify-center"></span>
+            <span id="hudPlayerName" class="text-xs font-extrabold text-cyan-100 truncate">Piloto</span>
+          </div>
+
+          <!-- Pontos -->
+          <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl px-2 py-1 flex flex-col items-start min-w-[50px]">
+            <span class="text-[9px] uppercase tracking-wider text-cyan-300/80 font-bold leading-none">Pontos</span>
+            <span id="hudScore" class="text-sm sm:text-base font-extrabold text-white tabular-nums leading-tight">0</span>
+          </div>
+
+          <!-- Fase -->
+          <div class="bg-slate-900/90 border border-violet-500/30 rounded-xl px-2 py-1 flex flex-col items-start">
+            <span class="text-[9px] uppercase tracking-wider text-violet-300/80 font-bold leading-none">Fase</span>
+            <span id="hudLevel" class="text-sm sm:text-base font-extrabold text-violet-200 tabular-nums leading-tight whitespace-nowrap">Fase 1</span>
+          </div>
+
+          <!-- Recorde -->
+          <div class="hidden xs:flex sm:flex bg-slate-900/90 border border-amber-500/30 rounded-xl px-2 py-1 flex-col items-start min-w-[50px]">
+            <span class="text-[9px] uppercase tracking-wider text-amber-300/80 font-bold leading-none">Recorde</span>
+            <span id="hudHighScore" class="text-sm sm:text-base font-extrabold text-amber-300 tabular-nums leading-tight">0</span>
+          </div>
         </div>
 
-        <!-- Pontos -->
-        <div class="bg-slate-900/90 border border-cyan-500/30 rounded-xl px-2 py-1 flex flex-col items-start min-w-[54px]">
-          <span class="text-[9px] uppercase tracking-wider text-cyan-300/80 font-bold leading-none">Pontos</span>
-          <span id="hudScore" class="text-sm sm:text-base font-extrabold text-white tabular-nums leading-tight">0</span>
-        </div>
-
-        <!-- Fase -->
-        <div class="bg-slate-900/90 border border-violet-500/30 rounded-xl px-2 py-1 flex flex-col items-start">
-          <span class="text-[9px] uppercase tracking-wider text-violet-300/80 font-bold leading-none">Fase</span>
-          <span id="hudLevel" class="text-sm sm:text-base font-extrabold text-violet-200 tabular-nums leading-tight whitespace-nowrap">Fase 1</span>
-        </div>
-
-        <!-- Recorde -->
-        <div class="hidden xs:flex sm:flex bg-slate-900/90 border border-amber-500/30 rounded-xl px-2 py-1 flex-col items-start min-w-[54px]">
-          <span class="text-[9px] uppercase tracking-wider text-amber-300/80 font-bold leading-none">Recorde</span>
-          <span id="hudHighScore" class="text-sm sm:text-base font-extrabold text-amber-300 tabular-nums leading-tight">0</span>
+        <!-- Lives -->
+        <div id="hudLives" class="flex items-center gap-0.5 bg-slate-900/90 border border-rose-500/25 rounded-xl px-1.5 py-1.5 shrink-0" aria-label="Vidas">
+          <!-- 3 Hearts rendered by JS -->
         </div>
       </div>
 
-      <!-- Lives + Sound Toggle -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <div id="hudLives" class="flex items-center gap-0.5 bg-slate-900/90 border border-rose-500/25 rounded-xl px-1.5 py-1.5" aria-label="Vidas">
-          <!-- 3 Hearts rendered by JS -->
+      <!-- Row 2: Save, Quit & Sound Actions -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="btnSaveGame" type="button" title="Salvar jogo em andamento"
+            class="px-2.5 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-[11px] font-extrabold text-emerald-200 flex items-center gap-1 active:scale-95 transition cursor-pointer">
+            <span>💾</span>
+            <span>Salvar</span>
+          </button>
+
+          <button id="btnQuitGame" type="button" title="Sair ou abandonar partida"
+            class="px-2.5 py-1 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-[11px] font-extrabold text-rose-200 flex items-center gap-1 active:scale-95 transition cursor-pointer">
+            <span>🚪</span>
+            <span>Sair</span>
+          </button>
         </div>
 
         <button id="soundToggle" type="button" title="Alternar Som" aria-label="Alternar Som"
-          class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400/50 flex items-center justify-center text-cyan-300 active:scale-95 transition cursor-pointer">
-          <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          class="px-2.5 py-1 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-cyan-400/50 flex items-center gap-1 text-cyan-300 text-[11px] font-bold active:scale-95 transition cursor-pointer">
+          <svg id="iconSoundOn" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
           </svg>
-          <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg id="iconSoundOff" class="w-4 h-4 hidden text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
           </svg>
+          <span>Som</span>
         </button>
       </div>
     </header>
@@ -110,6 +129,11 @@
       <div id="levelToast" class="pointer-events-none hidden absolute top-4 left-1/2 -translate-x-1/2 z-20 px-5 py-2 rounded-2xl bg-gradient-to-r from-violet-600/95 via-fuchsia-600/95 to-cyan-500/95 border border-white/30 shadow-[0_0_25px_rgba(139,92,246,0.65)] text-center transition-all duration-300">
         <div id="levelToastTitle" class="text-base sm:text-lg font-black tracking-wide text-white uppercase">FASE 2!</div>
         <div class="text-xs font-semibold text-cyan-100">Velocidade aumentada!</div>
+      </div>
+
+      <!-- Save Confirmation Non-blocking Toast -->
+      <div id="saveToast" class="pointer-events-none hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-emerald-500/95 border border-emerald-200/50 shadow-[0_0_18px_rgba(16,185,129,0.6)] text-xs font-black text-slate-950 whitespace-nowrap">
+        💾 Jogo salvo com sucesso!
       </div>
 
       <!-- Start Screen Overlay -->
@@ -183,7 +207,26 @@
               <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-orange-400 to-red-600 inline-block"></span>
               Meteoros: -1 vida (3)
             </span>
+            <span class="text-amber-300 font-semibold">🔥 Atire nos meteoros (+5 pts)</span>
             <span class="text-violet-300 font-semibold">⚡ +100 pts = Nova Fase</span>
+          </div>
+
+          <!-- Saved Game Resume Banner -->
+          <div id="savedGameBanner" class="hidden w-full rounded-2xl bg-emerald-500/10 border border-emerald-400/40 p-2.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2 text-left">
+              <div class="min-w-0">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Partida Salva</div>
+                <div id="savedGameInfo" class="text-xs font-bold text-white truncate">Piloto • 0 pts • Fase 1</div>
+              </div>
+              <button id="btnDeleteSaved" type="button" title="Apagar jogo salvo" aria-label="Apagar jogo salvo"
+                class="w-7 h-7 rounded-lg bg-slate-900/90 hover:bg-rose-500/30 border border-slate-700 hover:border-rose-400/50 text-slate-300 hover:text-rose-200 text-xs font-bold flex items-center justify-center shrink-0 transition cursor-pointer">
+                ✕
+              </button>
+            </div>
+            <button id="btnResumeSaved" type="button"
+              class="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 active:scale-[0.98] text-slate-950 font-black text-xs sm:text-sm tracking-wide uppercase shadow transition cursor-pointer">
+              ▶ CONTINUAR JOGO SALVO
+            </button>
           </div>
 
           <!-- Play Button -->
@@ -307,25 +350,63 @@
           </div>
         </div>
       </section>
+
+      <!-- Pause / Quit Confirmation Modal -->
+      <section id="quitModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="w-full max-w-xs rounded-3xl bg-slate-900 border border-indigo-400/35 p-5 shadow-2xl text-center flex flex-col gap-3">
+          <div class="px-3 py-1 mx-auto rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+            Jogo Pausado
+          </div>
+          <h3 class="text-xl font-black text-white">Deseja sair da partida?</h3>
+          <p id="quitSummary" class="text-xs text-slate-300">Pontos: 0 • Fase 1</p>
+
+          <div class="flex flex-col gap-2 mt-1">
+            <button id="btnSaveAndQuit" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:brightness-110 active:scale-[0.98] text-slate-950 font-black text-sm uppercase transition cursor-pointer">
+              💾 Salvar e Sair
+            </button>
+            <button id="btnConfirmQuit" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 font-extrabold text-sm uppercase active:scale-[0.98] transition cursor-pointer">
+              🚪 Abandonar Partida
+            </button>
+            <button id="btnCancelQuit" type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-sm active:scale-[0.98] transition cursor-pointer">
+              ▶ Continuar Jogando
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Bottom Controls Bar -->
-    <footer id="controlsBar" class="z-20 px-3 pt-2.5 pb-3 bg-slate-950/90 border-t border-indigo-500/25 shrink-0">
-      <div class="grid grid-cols-2 gap-3">
+    <footer id="controlsBar" class="z-20 px-3 pt-2 pb-2.5 bg-slate-950/90 border-t border-indigo-500/25 shrink-0">
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnForward" type="button" aria-label="Avançar para frente"
+          class="touch-none select-none py-2.5 sm:py-3 rounded-2xl bg-gradient-to-b from-emerald-400 to-teal-600 border-b-4 border-teal-800 text-slate-950 font-black text-sm sm:text-base tracking-wide shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-1.5 transition-transform cursor-pointer">
+          <span class="text-base leading-none">▲</span>
+          <span>FRENTE</span>
+        </button>
+
+        <button id="btnShoot" type="button" aria-label="Atirar nos meteoros"
+          class="touch-none select-none py-2.5 sm:py-3 rounded-2xl bg-gradient-to-b from-amber-400 via-orange-500 to-rose-600 border-b-4 border-rose-800 text-white font-black text-sm sm:text-base tracking-wide shadow-lg shadow-rose-950/50 flex items-center justify-center gap-1.5 transition-transform cursor-pointer">
+          <span class="text-base leading-none">🔥</span>
+          <span>ATIRAR</span>
+        </button>
+
         <button id="btnLeft" type="button" aria-label="Mover para a esquerda"
-          class="touch-none select-none py-3.5 sm:py-4 rounded-2xl bg-gradient-to-b from-cyan-500 to-blue-600 border-b-4 border-blue-800 text-white font-black text-base sm:text-lg tracking-wide shadow-lg shadow-cyan-950/50 flex items-center justify-center gap-2 transition-transform cursor-pointer">
-          <span class="text-xl leading-none">◀</span>
+          class="touch-none select-none py-3 sm:py-3.5 rounded-2xl bg-gradient-to-b from-cyan-500 to-blue-600 border-b-4 border-blue-800 text-white font-black text-sm sm:text-base tracking-wide shadow-lg shadow-cyan-950/50 flex items-center justify-center gap-1.5 transition-transform cursor-pointer">
+          <span class="text-lg leading-none">◀</span>
           <span>ESQUERDA</span>
         </button>
 
         <button id="btnRight" type="button" aria-label="Mover para a direita"
-          class="touch-none select-none py-3.5 sm:py-4 rounded-2xl bg-gradient-to-b from-violet-500 to-indigo-600 border-b-4 border-indigo-800 text-white font-black text-base sm:text-lg tracking-wide shadow-lg shadow-indigo-950/50 flex items-center justify-center gap-2 transition-transform cursor-pointer">
+          class="touch-none select-none py-3 sm:py-3.5 rounded-2xl bg-gradient-to-b from-violet-500 to-indigo-600 border-b-4 border-indigo-800 text-white font-black text-sm sm:text-base tracking-wide shadow-lg shadow-indigo-950/50 flex items-center justify-center gap-1.5 transition-transform cursor-pointer">
           <span>DIREITA</span>
-          <span class="text-xl leading-none">▶</span>
+          <span class="text-lg leading-none">▶</span>
         </button>
       </div>
-      <p class="mt-1.5 text-center text-[11px] text-slate-400">
-        Setas ◀ ▶, arraste o dedo na tela ou use os botões
+      <p class="mt-1.5 text-center text-[10px] sm:text-[11px] text-slate-400">
+        Setas ◀ ▶ ▲ | Espaço: Atirar | Celular: Arraste ou use os botões
       </p>
     </footer>
 
@@ -522,6 +603,17 @@
               key TEXT PRIMARY KEY,
               value TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS saved_games (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              player_name TEXT NOT NULL,
+              avatar TEXT NOT NULL,
+              ship TEXT NOT NULL,
+              score INTEGER NOT NULL,
+              level INTEGER NOT NULL,
+              lives INTEGER NOT NULL,
+              state_json TEXT NOT NULL,
+              saved_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+            );
           `);
         },
 
@@ -559,9 +651,17 @@
         loadFallbackState() {
           try {
             const raw = localStorage.getItem(FALLBACK_JSON_KEY);
-            if (raw) return JSON.parse(raw);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              return {
+                lastPlayer: parsed.lastPlayer || null,
+                players: Array.isArray(parsed.players) ? parsed.players : [],
+                scores: Array.isArray(parsed.scores) ? parsed.scores : [],
+                savedGame: parsed.savedGame || null,
+              };
+            }
           } catch {}
-          return { lastPlayer: null, players: [], scores: [] };
+          return { lastPlayer: null, players: [], scores: [], savedGame: null };
         },
 
         saveFallbackState(data) {
@@ -815,6 +915,70 @@
           this.persist();
           return true;
         },
+
+        saveGameSnapshot(snapshot) {
+          const cleanName = String(snapshot.player_name || 'Piloto').trim().slice(0, 20) || 'Piloto';
+          const jsonStr = JSON.stringify(snapshot.stateData || {});
+
+          if (this.usingSqlite && this.db) {
+            this.db.run(
+              `INSERT OR REPLACE INTO saved_games (id, player_name, avatar, ship, score, level, lives, state_json, saved_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))`,
+              [cleanName, snapshot.avatar, snapshot.ship, snapshot.score, snapshot.level, snapshot.lives, jsonStr]
+            );
+            this.persist();
+          } else {
+            const fb = this.loadFallbackState();
+            fb.savedGame = {
+              id: 1,
+              player_name: cleanName,
+              avatar: snapshot.avatar,
+              ship: snapshot.ship,
+              score: snapshot.score,
+              level: snapshot.level,
+              lives: snapshot.lives,
+              state_json: jsonStr,
+              saved_at: new Date().toISOString(),
+            };
+            this.saveFallbackState(fb);
+          }
+        },
+
+        getSavedGame() {
+          let row = null;
+          if (this.usingSqlite && this.db) {
+            row = this.queryOne(
+              `SELECT player_name, avatar, ship, score, level, lives, state_json, saved_at FROM saved_games WHERE id = 1`
+            );
+          } else {
+            row = this.loadFallbackState().savedGame || null;
+          }
+          if (!row) return null;
+          let parsedState = {};
+          try {
+            parsedState = JSON.parse(row.state_json || '{}');
+          } catch {}
+          return {
+            player_name: row.player_name,
+            avatar: row.avatar,
+            ship: row.ship,
+            score: Number(row.score) || 0,
+            level: Number(row.level) || 1,
+            lives: Number(row.lives) || 3,
+            stateData: parsedState,
+            saved_at: row.saved_at,
+          };
+        },
+
+        clearSavedGame() {
+          if (this.usingSqlite && this.db) {
+            this.db.run(`DELETE FROM saved_games WHERE id = 1`);
+            this.persist();
+          } else {
+            const fb = this.loadFallbackState();
+            fb.savedGame = null;
+            this.saveFallbackState(fb);
+          }
+        },
       };
 
       // =========================================================
@@ -845,6 +1009,20 @@
       const selectedShipLabel = document.getElementById('selectedShipLabel');
       const btnPlay = document.getElementById('btnPlay');
       const btnOpenRankingStart = document.getElementById('btnOpenRankingStart');
+      const savedGameBanner = document.getElementById('savedGameBanner');
+      const savedGameInfo = document.getElementById('savedGameInfo');
+      const btnResumeSaved = document.getElementById('btnResumeSaved');
+      const btnDeleteSaved = document.getElementById('btnDeleteSaved');
+
+      const btnSaveGame = document.getElementById('btnSaveGame');
+      const btnQuitGame = document.getElementById('btnQuitGame');
+      const saveToast = document.getElementById('saveToast');
+
+      const quitModal = document.getElementById('quitModal');
+      const quitSummary = document.getElementById('quitSummary');
+      const btnSaveAndQuit = document.getElementById('btnSaveAndQuit');
+      const btnConfirmQuit = document.getElementById('btnConfirmQuit');
+      const btnCancelQuit = document.getElementById('btnCancelQuit');
 
       const gameOverScreen = document.getElementById('gameOverScreen');
       const finalPilotAvatar = document.getElementById('finalPilotAvatar');
@@ -871,6 +1049,8 @@
       const levelToast = document.getElementById('levelToast');
       const levelToastTitle = document.getElementById('levelToastTitle');
 
+      const btnForward = document.getElementById('btnForward');
+      const btnShoot = document.getElementById('btnShoot');
       const btnLeft = document.getElementById('btnLeft');
       const btnRight = document.getElementById('btnRight');
 
@@ -942,6 +1122,15 @@
         playTone(220, 0.42, 'sawtooth', 0.12, 110, 0.36);
       }
 
+      function playSoundLaser() {
+        playTone(860, 0.09, 'sawtooth', 0.07, 290, 0);
+      }
+
+      function playSoundExplosion() {
+        playTone(190, 0.16, 'sawtooth', 0.11, 55, 0);
+        playTone(120, 0.18, 'square', 0.07, 42, 0.02);
+      }
+
       soundToggle.addEventListener('click', () => {
         soundEnabled = !soundEnabled;
         iconSoundOn.classList.toggle('hidden', !soundEnabled);
@@ -957,7 +1146,9 @@
       // =========================================================
       const INITIAL_LIVES = 3;
       const POINTS_PER_ORB = 10;
+      const POINTS_PER_METEOR_KILL = 5;
       const POINTS_PER_LEVEL = 100;
+      const LASER_COOLDOWN = 0.24;
 
       const profile = {
         name: '',
@@ -966,7 +1157,7 @@
       };
 
       const state = {
-        mode: 'start', // 'start' | 'playing' | 'gameover'
+        mode: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
         width: 480,
         height: 640,
         score: 0,
@@ -975,15 +1166,19 @@
         highScore: 0,
         beatRecordThisRun: false,
         spawnTimer: 0,
+        fireCooldown: 0,
         invulnTimer: 0,
         shakeTimer: 0,
         toastTimer: 0,
+        saveToastTimer: 0,
         elapsed: 0,
       };
 
       const player = {
         x: 240,
         y: 580,
+        baseY: 580,
+        minY: 96,
         width: 48,
         height: 44,
         speed: 380,
@@ -994,13 +1189,18 @@
       const input = {
         left: false,
         right: false,
+        forward: false,
+        backward: false,
+        shoot: false,
         pointerActive: false,
         pointerId: null,
         pointerTargetX: null,
+        pointerTargetY: null,
       };
 
       let stars = [];
       let entities = [];
+      let lasers = [];
       let particles = [];
       let floatingTexts = [];
 
@@ -1171,6 +1371,7 @@
             renderShipGrid();
           }
           updateHUD();
+          refreshSavedGameBanner();
           renderRankingModal();
           showDbFeedback(`Banco "${file.name}" carregado com sucesso!`);
         } catch (err) {
@@ -1225,6 +1426,7 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const prevWidth = state.width || rect.width;
+        const prevHeight = state.height || rect.height;
         state.width = rect.width;
         state.height = rect.height;
 
@@ -1232,11 +1434,20 @@
         player.width = 48 * scale;
         player.height = 44 * scale;
         player.speed = Math.max(320, state.width * 0.88);
-        player.y = state.height - Math.max(40, player.height * 0.98);
+        player.baseY = state.height - Math.max(40, player.height * 0.98);
+        player.minY = Math.max(68, state.height * 0.24);
 
-        const ratio = player.x / prevWidth;
-        if (Number.isFinite(ratio) && ratio > 0 && ratio < 1) {
-          player.x = ratio * state.width;
+        const ratioX = player.x / prevWidth;
+        if (Number.isFinite(ratioX) && ratioX > 0 && ratioX < 1) {
+          player.x = ratioX * state.width;
+        }
+        if (state.mode === 'playing' || state.mode === 'paused') {
+          const ratioY = player.y / prevHeight;
+          player.y = Number.isFinite(ratioY) && ratioY > 0 && ratioY < 1
+            ? ratioY * state.height
+            : player.baseY;
+        } else {
+          player.y = player.baseY;
         }
         clampPlayer();
         initStars();
@@ -1246,6 +1457,8 @@
         const margin = player.width * 0.5 + 8;
         if (player.x < margin) player.x = margin;
         if (player.x > state.width - margin) player.x = state.width - margin;
+        if (player.y < player.minY) player.y = player.minY;
+        if (player.y > player.baseY) player.y = player.baseY;
       }
 
       // =========================================================
@@ -1294,9 +1507,159 @@
         state.toastTimer = 0;
       }
 
+      function showSaveToast(msg = '💾 Jogo salvo com sucesso!') {
+        saveToast.textContent = msg;
+        saveToast.classList.remove('hidden');
+        state.saveToastTimer = 1.6;
+      }
+
+      function hideSaveToast() {
+        saveToast.classList.add('hidden');
+        state.saveToastTimer = 0;
+      }
+
+      function refreshSavedGameBanner() {
+        const saved = dbManager.getSavedGame();
+        if (!saved) {
+          savedGameBanner.classList.add('hidden');
+          return;
+        }
+        savedGameInfo.textContent = `${saved.player_name} • ${saved.score} pts • Fase ${saved.level} • ${saved.lives} ❤️`;
+        savedGameBanner.classList.remove('hidden');
+      }
+
       // =========================================================
-      // Game Lifecycle
+      // Game Lifecycle (Start, Save, Resume, Quit, Game Over)
       // =========================================================
+      function saveCurrentGameSnapshot() {
+        if (state.mode !== 'playing' && state.mode !== 'paused') return;
+        const normalizedEntities = entities.map((e) => ({
+          type: e.type,
+          rx: e.x / Math.max(1, state.width),
+          ry: e.y / Math.max(1, state.height),
+          radius: e.radius,
+          speed: e.speed,
+          vx: e.vx || 0,
+          rotation: e.rotation || 0,
+          rotSpeed: e.rotSpeed || 0,
+          vertices: e.vertices || null,
+          palette: e.palette,
+          pulsePhase: e.pulsePhase || 0,
+        }));
+
+        dbManager.saveGameSnapshot({
+          player_name: profile.name || 'Piloto',
+          avatar: profile.avatar,
+          ship: profile.ship,
+          score: state.score,
+          level: state.level,
+          lives: state.lives,
+          stateData: {
+            playerRx: player.x / Math.max(1, state.width),
+            playerRy: player.y / Math.max(1, state.height),
+            beatRecordThisRun: state.beatRecordThisRun,
+            spawnTimer: state.spawnTimer,
+            entities: normalizedEntities,
+          },
+        });
+        refreshSavedGameBanner();
+      }
+
+      function resumeSavedGame() {
+        const saved = dbManager.getSavedGame();
+        if (!saved) return;
+
+        ensureAudioContext();
+        closeRankingModal();
+        quitModal.classList.add('hidden');
+
+        profile.name = saved.player_name || 'Piloto';
+        profile.avatar = getAvatarById(saved.avatar).id;
+        profile.ship = getShipById(saved.ship).id;
+        playerNameInput.value = profile.name;
+        renderAvatarGrid();
+        renderShipGrid();
+        dbManager.savePlayerProfile(profile.name, profile.avatar, profile.ship);
+
+        state.mode = 'playing';
+        state.score = saved.score;
+        state.level = saved.level;
+        state.lives = Math.max(1, Math.min(INITIAL_LIVES, saved.lives));
+        state.highScore = Math.max(saved.score, dbManager.getGlobalHighScore());
+        state.beatRecordThisRun = Boolean(saved.stateData?.beatRecordThisRun);
+        state.spawnTimer = Number(saved.stateData?.spawnTimer) || 0.35;
+        state.fireCooldown = 0;
+        state.invulnTimer = 0.9;
+        state.shakeTimer = 0;
+
+        const savedEntities = Array.isArray(saved.stateData?.entities) ? saved.stateData.entities : [];
+        entities = savedEntities.map((e) => ({
+          type: e.type === 'meteor' ? 'meteor' : 'orb',
+          x: (Number(e.rx) || 0.5) * state.width,
+          y: (Number(e.ry) || 0) * state.height,
+          radius: Number(e.radius) || 16,
+          speed: Number(e.speed) || getLevelFallSpeed(180),
+          vx: Number(e.vx) || 0,
+          rotation: Number(e.rotation) || 0,
+          rotSpeed: Number(e.rotSpeed) || 0,
+          vertices: Array.isArray(e.vertices) ? e.vertices : [],
+          palette: e.palette || 'green',
+          pulsePhase: Number(e.pulsePhase) || 0,
+        }));
+
+        lasers = [];
+        particles = [];
+        floatingTexts = [];
+
+        player.x = (Number(saved.stateData?.playerRx) || 0.5) * state.width;
+        player.y = (Number(saved.stateData?.playerRy) || 0.9) * state.height;
+        player.vx = 0;
+        player.tilt = 0;
+        clampPlayer();
+        resetAllInputs();
+
+        hideLevelToast();
+        hideSaveToast();
+        startScreen.classList.add('hidden');
+        gameOverScreen.classList.add('hidden');
+        hud.classList.remove('hidden');
+
+        renderLives();
+        updateHUD();
+        playTone(523.25, 0.09, 'triangle', 0.1, 784);
+      }
+
+      function openQuitModal() {
+        if (state.mode !== 'playing') return;
+        state.mode = 'paused';
+        resetAllInputs();
+        quitSummary.textContent = `Piloto: ${profile.name || 'Piloto'} • ${state.score} pts • Fase ${state.level}`;
+        quitModal.classList.remove('hidden');
+      }
+
+      function closeQuitModal() {
+        if (state.mode !== 'paused') return;
+        quitModal.classList.add('hidden');
+        state.mode = 'playing';
+      }
+
+      function abandonCurrentGame() {
+        resetAllInputs();
+        quitModal.classList.add('hidden');
+        hideLevelToast();
+        hideSaveToast();
+        entities = [];
+        lasers = [];
+        particles = [];
+        floatingTexts = [];
+        state.mode = 'start';
+        hud.classList.add('hidden');
+        gameOverScreen.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+        refreshSavedGameBanner();
+        updateHUD();
+      }
+
       function validateAndStartGame() {
         const typedName = playerNameInput.value.trim();
         if (!typedName) {
@@ -1316,6 +1679,7 @@
       function startGame() {
         ensureAudioContext();
         closeRankingModal();
+        quitModal.classList.add('hidden');
 
         state.mode = 'playing';
         state.score = 0;
@@ -1324,22 +1688,25 @@
         state.highScore = Math.max(state.highScore, dbManager.getGlobalHighScore());
         state.beatRecordThisRun = false;
         state.spawnTimer = 0.25;
+        state.fireCooldown = 0;
         state.invulnTimer = 0;
         state.shakeTimer = 0;
 
         entities = [];
+        lasers = [];
         particles = [];
         floatingTexts = [];
 
         player.x = state.width / 2;
+        player.y = player.baseY;
         player.vx = 0;
         player.tilt = 0;
         clampPlayer();
 
-        input.pointerActive = false;
-        input.pointerTargetX = null;
+        resetAllInputs();
 
         hideLevelToast();
+        hideSaveToast();
         startScreen.classList.add('hidden');
         gameOverScreen.classList.add('hidden');
         hud.classList.remove('hidden');
@@ -1351,10 +1718,12 @@
 
       function triggerGameOver() {
         state.mode = 'gameover';
-        input.pointerActive = false;
-        input.pointerTargetX = null;
+        resetAllInputs();
+        quitModal.classList.add('hidden');
         hideLevelToast();
+        hideSaveToast();
 
+        dbManager.clearSavedGame();
         dbManager.recordMatch({
           name: profile.name || 'Piloto',
           avatar: profile.avatar,
@@ -1363,6 +1732,7 @@
           level: state.level,
         });
         state.highScore = Math.max(state.highScore, dbManager.getGlobalHighScore());
+        refreshSavedGameBanner();
 
         hud.classList.add('hidden');
         gameOverScreen.classList.remove('hidden');
@@ -1480,11 +1850,39 @@
         });
       }
 
+      function getLaserStyle() {
+        switch (profile.ship) {
+          case 'fenix': return { color: '#fb923c', glow: '#fde047' };
+          case 'esmeralda': return { color: '#4ade80', glow: '#bbf7d0' };
+          case 'nebulosa': return { color: '#e879f9', glow: '#fae8ff' };
+          case 'ovni': return { color: '#2dd4bf', glow: '#ccfbf1' };
+          case 'falcao':
+          default: return { color: '#38bdf8', glow: '#e0f2fe' };
+        }
+      }
+
+      function fireLaser() {
+        if (state.mode !== 'playing' || state.fireCooldown > 0) return;
+        const style = getLaserStyle();
+        lasers.push({
+          x: player.x,
+          y: player.y - player.height * 0.52,
+          speed: 620,
+          radius: 4.5,
+          color: style.color,
+          glow: style.glow,
+        });
+        state.fireCooldown = LASER_COOLDOWN;
+        playSoundLaser();
+      }
+
       // =========================================================
       // Update Loop
       // =========================================================
       function updateStars(dt) {
-        const speedMultiplier = state.mode === 'playing' ? 1 + (state.level - 1) * 0.14 : 0.7;
+        const speedMultiplier = state.mode === 'playing'
+          ? (1 + (state.level - 1) * 0.14) * (input.forward ? 1.45 : 1)
+          : (state.mode === 'paused' ? 0 : 0.7);
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
           s.y += s.speed * speedMultiplier * dt;
@@ -1497,6 +1895,8 @@
       }
 
       function update(dt) {
+        if (state.mode === 'paused') return;
+
         state.elapsed += dt;
         updateStars(dt);
 
@@ -1523,13 +1923,19 @@
 
         if (state.mode !== 'playing') return;
 
+        if (state.fireCooldown > 0) state.fireCooldown = Math.max(0, state.fireCooldown - dt);
         if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
         if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
         if (state.toastTimer > 0) {
           state.toastTimer -= dt;
           if (state.toastTimer <= 0) hideLevelToast();
         }
+        if (state.saveToastTimer > 0) {
+          state.saveToastTimer -= dt;
+          if (state.saveToastTimer <= 0) hideSaveToast();
+        }
 
+        // Player X & Y movement
         const prevX = player.x;
         let moveDir = 0;
         if (input.left) moveDir -= 1;
@@ -1547,10 +1953,59 @@
           }
         }
 
+        if (input.forward) {
+          player.y -= 310 * dt;
+        } else if (input.backward) {
+          player.y += 320 * dt;
+        } else if (input.pointerActive && input.pointerTargetY !== null) {
+          const clampedTargetY = Math.max(player.minY, Math.min(player.baseY, input.pointerTargetY));
+          const diffY = clampedTargetY - player.y;
+          const maxStepY = Math.max(310 * dt, Math.abs(diffY) * 0.45);
+          if (Math.abs(diffY) <= maxStepY) {
+            player.y = clampedTargetY;
+          } else {
+            player.y += Math.sign(diffY) * maxStepY;
+          }
+        } else if (player.y < player.baseY) {
+          player.y = Math.min(player.baseY, player.y + 185 * dt);
+        }
+
         clampPlayer();
         player.vx = dt > 0 ? (player.x - prevX) / dt : 0;
         const targetTilt = Math.max(-0.22, Math.min(0.22, (player.vx / player.speed) * 0.18));
         player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 14);
+
+        // Continuous firing while holding ATIRAR or Space
+        if (input.shoot && state.fireCooldown <= 0) {
+          fireLaser();
+        }
+
+        // Update Lasers & Meteor Hits
+        for (let li = lasers.length - 1; li >= 0; li--) {
+          const laser = lasers[li];
+          laser.y -= laser.speed * dt;
+          if (laser.y < -20) {
+            lasers.splice(li, 1);
+            continue;
+          }
+
+          let hitMeteor = false;
+          for (let ei = entities.length - 1; ei >= 0; ei--) {
+            const e = entities[ei];
+            if (e.type !== 'meteor') continue;
+            const dx = laser.x - e.x;
+            const dy = laser.y - e.y;
+            const hitDist = e.radius + laser.radius + 3;
+            if (dx * dx + dy * dy <= hitDist * hitDist) {
+              entities.splice(ei, 1);
+              lasers.splice(li, 1);
+              handleMeteorDestroyedByLaser(e);
+              hitMeteor = true;
+              break;
+            }
+          }
+          if (hitMeteor) continue;
+        }
 
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0) {
@@ -1607,8 +2062,8 @@
         }
       }
 
-      function handleOrbCollected(orb) {
-        state.score += POINTS_PER_ORB;
+      function addScoreAndCheckLevelUp(points, playDefaultSoundCallback) {
+        state.score += points;
 
         if (state.score > state.highScore) {
           state.highScore = state.score;
@@ -1621,9 +2076,13 @@
           showLevelToast(state.level);
           playSoundLevelUp();
           spawnParticles(player.x, player.y - 16, ['#c084fc', '#38bdf8', '#fde047'], 24, 240);
-        } else {
-          playSoundOrb();
+        } else if (playDefaultSoundCallback) {
+          playDefaultSoundCallback();
         }
+      }
+
+      function handleOrbCollected(orb) {
+        addScoreAndCheckLevelUp(POINTS_PER_ORB, playSoundOrb);
 
         const colors = orb.palette === 'green'
           ? ['#4ade80', '#22c55e', '#bbf7d0']
@@ -1631,6 +2090,13 @@
         spawnParticles(orb.x, orb.y, colors, 14, 170);
         spawnFloatingText(orb.x, orb.y - 8, '+10', orb.palette === 'green' ? '#4ade80' : '#38bdf8');
 
+        updateHUD();
+      }
+
+      function handleMeteorDestroyedByLaser(meteor) {
+        addScoreAndCheckLevelUp(POINTS_PER_METEOR_KILL, playSoundExplosion);
+        spawnParticles(meteor.x, meteor.y, ['#fde047', '#fb923c', '#ef4444', '#ffffff'], 18, 220);
+        spawnFloatingText(meteor.x, meteor.y - 8, `+${POINTS_PER_METEOR_KILL}`, '#fde047');
         updateHUD();
       }
 
@@ -1778,7 +2244,8 @@
       }
 
       function drawThrusterFlame(x, y, widthFactor, length, topColor, midColor) {
-        const flicker = 0.8 + Math.random() * 0.45;
+        const boost = input.forward ? 1.55 : 1;
+        const flicker = (0.8 + Math.random() * 0.45) * boost;
         const grad = ctx.createLinearGradient(x, y, x, y + length * flicker);
         grad.addColorStop(0, topColor);
         grad.addColorStop(0.45, midColor);
@@ -1790,6 +2257,35 @@
         ctx.lineTo(x + widthFactor, y);
         ctx.closePath();
         ctx.fill();
+      }
+
+      function drawLasers() {
+        for (let i = 0; i < lasers.length; i++) {
+          const l = lasers[i];
+          ctx.save();
+          ctx.translate(l.x, l.y);
+
+          // Outer glow
+          const glow = ctx.createRadialGradient(0, 4, 1, 0, 4, 12);
+          glow.addColorStop(0, l.color);
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 4, 12, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Laser bolt core
+          const boltGrad = ctx.createLinearGradient(0, -10, 0, 10);
+          boltGrad.addColorStop(0, '#ffffff');
+          boltGrad.addColorStop(0.4, l.glow);
+          boltGrad.addColorStop(1, l.color);
+          ctx.fillStyle = boltGrad;
+          ctx.beginPath();
+          ctx.roundRect(-2.5, -10, 5, 20, 2.5);
+          ctx.fill();
+
+          ctx.restore();
+        }
       }
 
       function drawPlayer() {
@@ -2068,7 +2564,8 @@
 
         drawBackground();
 
-        if (state.mode === 'playing') {
+        if (state.mode === 'playing' || state.mode === 'paused') {
+          drawLasers();
           for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
             if (e.type === 'orb') drawEnergyOrb(e);
@@ -2108,9 +2605,19 @@
       }
 
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !rankingModal.classList.contains('hidden')) {
-          closeRankingModal();
-          return;
+        if (e.key === 'Escape') {
+          if (!rankingModal.classList.contains('hidden')) {
+            closeRankingModal();
+            return;
+          }
+          if (state.mode === 'playing') {
+            openQuitModal();
+            return;
+          }
+          if (state.mode === 'paused') {
+            closeQuitModal();
+            return;
+          }
         }
 
         if (isTypingInField()) {
@@ -2121,15 +2628,29 @@
           return;
         }
 
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-          e.preventDefault();
-          input.left = true;
-          setButtonActive(btnLeft, true);
-        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-          e.preventDefault();
-          input.right = true;
-          setButtonActive(btnRight, true);
-        } else if ((e.key === 'Enter' || e.key === ' ') && state.mode !== 'playing' && rankingModal.classList.contains('hidden')) {
+        if (state.mode === 'playing') {
+          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            e.preventDefault();
+            input.left = true;
+            setButtonActive(btnLeft, true);
+          } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            e.preventDefault();
+            input.right = true;
+            setButtonActive(btnRight, true);
+          } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            e.preventDefault();
+            input.forward = true;
+            setButtonActive(btnForward, true);
+          } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+            e.preventDefault();
+            input.backward = true;
+          } else if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'x' || e.key === 'X') {
+            e.preventDefault();
+            input.shoot = true;
+            setButtonActive(btnShoot, true);
+            fireLaser();
+          }
+        } else if ((e.key === 'Enter' || e.key === ' ') && state.mode !== 'paused' && rankingModal.classList.contains('hidden')) {
           e.preventDefault();
           if (state.mode === 'start') {
             validateAndStartGame();
@@ -2146,24 +2667,39 @@
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
           input.right = false;
           setButtonActive(btnRight, false);
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          input.forward = false;
+          setButtonActive(btnForward, false);
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          input.backward = false;
+        } else if (e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'x' || e.key === 'X') {
+          input.shoot = false;
+          setButtonActive(btnShoot, false);
         }
       });
 
       function resetAllInputs() {
         input.left = false;
         input.right = false;
+        input.forward = false;
+        input.backward = false;
+        input.shoot = false;
         input.pointerActive = false;
         input.pointerId = null;
         input.pointerTargetX = null;
+        input.pointerTargetY = null;
         setButtonActive(btnLeft, false);
         setButtonActive(btnRight, false);
+        setButtonActive(btnForward, false);
+        setButtonActive(btnShoot, false);
       }
 
       window.addEventListener('blur', resetAllInputs);
 
-      function updatePointerTarget(clientX) {
+      function updatePointerTarget(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         input.pointerTargetX = clientX - rect.left;
+        input.pointerTargetY = clientY - rect.top;
       }
 
       canvas.addEventListener('pointerdown', (e) => {
@@ -2171,7 +2707,7 @@
         ensureAudioContext();
         input.pointerActive = true;
         input.pointerId = e.pointerId;
-        updatePointerTarget(e.clientX);
+        updatePointerTarget(e.clientX, e.clientY);
         if (canvas.setPointerCapture) {
           try { canvas.setPointerCapture(e.pointerId); } catch {}
         }
@@ -2179,7 +2715,7 @@
 
       canvas.addEventListener('pointermove', (e) => {
         if (!input.pointerActive || e.pointerId !== input.pointerId) return;
-        updatePointerTarget(e.clientX);
+        updatePointerTarget(e.clientX, e.clientY);
       });
 
       function endCanvasPointer(e) {
@@ -2187,17 +2723,19 @@
         input.pointerActive = false;
         input.pointerId = null;
         input.pointerTargetX = null;
+        input.pointerTargetY = null;
       }
 
       canvas.addEventListener('pointerup', endCanvasPointer);
       canvas.addEventListener('pointercancel', endCanvasPointer);
 
-      function bindHoldButton(btn, direction) {
+      function bindHoldButton(btn, direction, onPressExtra = null) {
         const press = (e) => {
           e.preventDefault();
           ensureAudioContext();
           input[direction] = true;
           setButtonActive(btn, true);
+          if (onPressExtra) onPressExtra();
           if (btn.setPointerCapture && e.pointerId !== undefined) {
             try { btn.setPointerCapture(e.pointerId); } catch {}
           }
@@ -2215,8 +2753,31 @@
         btn.addEventListener('contextmenu', (e) => e.preventDefault());
       }
 
+      bindHoldButton(btnForward, 'forward');
+      bindHoldButton(btnShoot, 'shoot', fireLaser);
       bindHoldButton(btnLeft, 'left');
       bindHoldButton(btnRight, 'right');
+
+      btnSaveGame.addEventListener('click', () => {
+        if (state.mode !== 'playing' && state.mode !== 'paused') return;
+        saveCurrentGameSnapshot();
+        showSaveToast('💾 Jogo salvo com sucesso!');
+        playTone(660, 0.08, 'sine', 0.09, 880);
+      });
+
+      btnQuitGame.addEventListener('click', openQuitModal);
+      btnCancelQuit.addEventListener('click', closeQuitModal);
+      btnSaveAndQuit.addEventListener('click', () => {
+        saveCurrentGameSnapshot();
+        abandonCurrentGame();
+      });
+      btnConfirmQuit.addEventListener('click', abandonCurrentGame);
+
+      btnResumeSaved.addEventListener('click', resumeSavedGame);
+      btnDeleteSaved.addEventListener('click', () => {
+        dbManager.clearSavedGame();
+        refreshSavedGameBanner();
+      });
 
       playerNameInput.addEventListener('input', () => {
         if (playerNameInput.value.trim()) {
@@ -2231,6 +2792,7 @@
         state.mode = 'start';
         gameOverScreen.classList.add('hidden');
         startScreen.classList.remove('hidden');
+        refreshSavedGameBanner();
         updateHUD();
       });
 
@@ -2257,6 +2819,7 @@
           renderShipGrid();
         }
 
+        refreshSavedGameBanner();
         updateHUD();
         requestAnimationFrame(frame);
       }
